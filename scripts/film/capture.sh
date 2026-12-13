@@ -1,18 +1,14 @@
 #!/usr/bin/env bash
-# scripts/film/capture.sh  (v2)
+# scripts/film/capture.sh  (v3)
 #
 # Records the MomoStack launch film from a booted emulator. Every clip is
 # `adb shell screenrecord` off the live device while the app is driven with real
 # input events (input tap / swipe / text). Nothing is stitched or faked.
 #
-# v2 changes, after run 1:
-#   - dark theme (the app's own dark scheme), so the film matches the brand
-#   - beat 1 drops "eleven tabs": the emulator image has no Chrome, only the
-#     WebView tester. The beat is the real screenshot pile in Files instead.
-#   - beat 4 imports the screenshot through the Files app's own Share, because a
-#     hand-built content:// SEND intent did not reach the Screenshot Vault
-#   - beat 5/6 search inside the Screenshot Vault, which is where OCR text lives
-#   - no Chrome menu fumbling (there is no Chrome)
+# v3: smaller display (the AVD profile, not a wm override) to lift the capture
+# frame rate, portrait only because the film now frames the footage on a canvas
+# rather than going full bleed, and a dedicated frame-rate probe that is a
+# continuous scroll so every captured frame differs from the last.
 
 set -uo pipefail
 
@@ -26,6 +22,10 @@ SHOTS="$WORK/shots"
 mkdir -p "$CLIPS" "$SHOTS" "$WORK/logs"
 DEV=/sdcard/film
 adb shell mkdir -p "$DEV" >/dev/null 2>&1
+
+SIZE="$(adb shell wm size | sed 's/.*: //' | tr -d '\r')"
+W="${SIZE%x*}"; H="${SIZE#*x}"
+CX=$((W / 2)); HIGH=$((H * 3 / 4)); LOW=$((H / 3))
 
 OCR_WORD="crema"
 OCR_PAGE="https://en.wikipedia.org/wiki/Espresso"
@@ -112,24 +112,30 @@ seed_link() {
 }
 
 open_home() { adb shell am start -W -n "$MAIN" >/dev/null 2>&1; sleep 3; }
-
 browse() { adb shell am start -a android.intent.action.VIEW -d "$1" >/dev/null 2>&1; }
 
-# ---------------------------------------------------------------- probe
+open_shots_folder() {
+  adb shell am start -a android.intent.action.VIEW \
+    -d "content://com.android.externalstorage.documents/document/primary%3APictures%2FScreenshots" \
+    -t "vnd.android.document/directory" >/dev/null 2>&1
+}
+
+# ---------------------------------------------------------------- probe + fps
 probe() {
-  log "probe"
+  log "probe: ${W}x${H}"
   {
-    echo "display: $(adb shell wm size | tr -d '\r')"
+    echo "display: ${W}x${H}"
+    echo "density: $(adb shell wm density | tr -d '\r')"
     echo "sdk: $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
     echo "chrome: $(adb shell pm list packages | grep -c chrome)"
     echo "ui mode: $(adb shell cmd uimode night | tr -d '\r')"
+    echo "refresh: $(adb shell dumpsys display | grep -oE 'fps=[0-9.]+' | head -3 | tr '\n' ' ')"
   } > "$WORK/logs/probe.txt" 2>&1
   adb shell settings put global window_animation_scale 1 >/dev/null 2>&1
   adb shell settings put global transition_animation_scale 1 >/dev/null 2>&1
   adb shell settings put global animator_duration_scale 1 >/dev/null 2>&1
   adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
   adb shell wm dismiss-keyguard >/dev/null 2>&1
-  # The app's own dark scheme, so the film matches the product's dark identity.
   adb shell cmd uimode night yes >/dev/null 2>&1
   sleep 3
   open_home
@@ -137,13 +143,26 @@ probe() {
   uidump "00-app-dark"
 }
 
+# A continuous six-second scroll: every captured frame differs from the last,
+# so frames / duration is the real capture rate, not an idle-screen average.
+fps_probe() {
+  local s="$1"
+  log "fps probe ($s)"
+  open_home
+  sleep 2
+  rec_start "00-fps-probe-$s"
+  adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 6000 >/dev/null 2>&1
+  sleep 1
+  adb shell input swipe "$CX" "$LOW" "$CX" "$HIGH" 6000 >/dev/null 2>&1
+  sleep 1
+  rec_stop "00-fps-probe-$s"
+}
+
 # ---------------------------------------------------------------- beat 1: the mess
 beat1_mess() {
   local s="$1"
   log "beat1 mess ($s)"
   adb shell mkdir -p /sdcard/Pictures/Screenshots >/dev/null 2>&1
-  # Real screenshots of real pages, taken off the device, then buried under
-  # generated filenames exactly the way a phone names them.
   local urls="https://en.wikipedia.org/wiki/Espresso
 https://news.ycombinator.com/
 https://en.wikipedia.org/wiki/SQLite
@@ -159,7 +178,7 @@ https://en.wikipedia.org/wiki/Espresso_machine"
     i=$((i + 1))
     browse "$u"
     sleep 2.4
-    adb shell input swipe 540 1300 540 900 300 >/dev/null 2>&1
+    adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 300 >/dev/null 2>&1
     sleep 0.8
     adb exec-out screencap -p > "/tmp/roll-$i.png" 2>/dev/null
     adb push "/tmp/roll-$i.png" "/sdcard/Pictures/Screenshots/Screenshot_202612$(printf %02d $((9 + (i / 6))))-$(printf %02d $((10 + i % 6)))-$(printf %02d $((20 + i % 9)))-$((100 + i)).png" >/dev/null 2>&1
@@ -167,32 +186,27 @@ https://en.wikipedia.org/wiki/Espresso_machine"
   adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
   sleep 1
 
-  # Recents: the pile of open apps.
   rec_start "01a-recents-$s"
   adb shell input keyevent KEYCODE_APP_SWITCH >/dev/null 2>&1
   sleep 2.5
-  adb shell input swipe 800 900 200 900 220 >/dev/null 2>&1
+  adb shell input swipe $((W * 3 / 4)) $((H / 2)) $((W / 4)) $((H / 2)) 220 >/dev/null 2>&1
   sleep 1
-  adb shell input swipe 800 900 200 900 220 >/dev/null 2>&1
+  adb shell input swipe $((W * 3 / 4)) $((H / 2)) $((W / 4)) $((H / 2)) 220 >/dev/null 2>&1
   sleep 1.2
   rec_stop "01a-recents-$s"
-  shot "01a-recents-$s"
   adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
   sleep 1
 
-  # The camera roll: a wall of screenshots with generated names.
   rec_start "01c-roll-$s"
-  adb shell am start -a android.intent.action.VIEW \
-    -d "content://com.android.externalstorage.documents/document/primary%3APictures%2FScreenshots" \
-    -t "vnd.android.document/directory" >/dev/null 2>&1
+  open_shots_folder
   sleep 3.5
   shot "01b-roll-$s"
   uidump "01b-roll-$s"
-  adb shell input swipe 540 1500 540 500 150 >/dev/null 2>&1
+  adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 150 >/dev/null 2>&1
   sleep 0.9
-  adb shell input swipe 540 1500 540 500 150 >/dev/null 2>&1
+  adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 150 >/dev/null 2>&1
   sleep 0.9
-  adb shell input swipe 540 1500 540 500 150 >/dev/null 2>&1
+  adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 150 >/dev/null 2>&1
   sleep 1.5
   rec_stop "01c-roll-$s"
   shot "01c-roll-$s"
@@ -204,12 +218,10 @@ beat2_share() {
   log "beat2 share ($s)"
   browse "$OCR_PAGE"
   sleep 5
-  # Drop Wikipedia's donation banner so the page behind the sheet is clean.
-  tap_text "MAYBE LATER" >/dev/null 2>&1 || tap_text "Maybe later" >/dev/null 2>&1
+  tap_text "Maybe later" >/dev/null 2>&1
   sleep 1.5
   shot "02a-page-$s"
   rec_start "02a-share-$s"
-  # The system share sheet, over the page, the way a share actually looks.
   adb shell am start -a android.intent.action.SEND -t text/plain \
     --es android.intent.extra.TEXT "$OCR_PAGE" >/dev/null 2>&1
   sleep 2.5
@@ -219,7 +231,6 @@ beat2_share() {
   sleep 4.5
   rec_stop "02a-share-$s"
   shot "02c-after-$s"
-  uidump "02c-after-$s"
 }
 
 # ---------------------------------------------------------------- beat 3: the vault filling
@@ -228,7 +239,6 @@ beat3_fill() {
   log "beat3 fill ($s)"
   open_home
   sleep 2
-  shot "03a-before-$s"
   rec_start "03a-fill-$s"
   local u
   for u in "https://github.com/Bilal140202/momostack-android" \
@@ -237,10 +247,8 @@ beat3_fill() {
     seed_link "$u"
     sleep 7
   done
-  sleep 3
-  adb shell input swipe 540 1400 540 700 300 >/dev/null 2>&1
   sleep 2
-  adb shell input swipe 540 1400 540 800 300 >/dev/null 2>&1
+  adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 300 >/dev/null 2>&1
   sleep 2
   rec_stop "03a-fill-$s"
   shot "03b-after-$s"
@@ -251,31 +259,25 @@ beat3_fill() {
 beat4_ocr() {
   local s="$1"
   log "beat4 ocr ($s)"
-  # The screenshot is a real screenshot: the browser showing a real page,
-  # captured off the device, then handed over the way a person hands it over.
   browse "$OCR_PAGE"
   sleep 6
-  tap_text "MAYBE LATER" >/dev/null 2>&1 || tap_text "Maybe later" >/dev/null 2>&1
+  tap_text "Maybe later" >/dev/null 2>&1
   sleep 2
   adb exec-out screencap -p > /tmp/ocr-source.png 2>/dev/null
   adb shell mkdir -p /sdcard/Pictures/Screenshots >/dev/null 2>&1
   adb push /tmp/ocr-source.png "/sdcard/Pictures/Screenshots/$OCR_PNG" >/dev/null 2>&1
 
   rec_start "04a-import-$s"
-  # Files -> the folder -> the screenshot -> Share -> MomoStack.
-  adb shell am start -a android.intent.action.VIEW \
-    -d "content://com.android.externalstorage.documents/document/primary%3APictures%2FScreenshots" \
-    -t "vnd.android.document/directory" >/dev/null 2>&1
+  open_shots_folder
   sleep 4
   shot "04b-folder-$s"
   uidump "04b-folder-$s"
-  # The newest screenshot sits first in the grid.
-  adb shell input tap 270 560 >/dev/null 2>&1
+  adb shell input tap $((W / 4)) $((H * 29 / 100)) >/dev/null 2>&1
   sleep 4
   shot "04c-preview-$s"
   uidump "04c-preview-$s"
   if ! tap_text "Share"; then
-    adb shell input tap 900 140 >/dev/null 2>&1
+    adb shell input tap $((W * 5 / 6)) $((H * 7 / 100)) >/dev/null 2>&1
   fi
   sleep 3
   shot "04d-chooser-$s"
@@ -285,20 +287,19 @@ beat4_ocr() {
   rec_stop "04a-import-$s"
   shot "04e-after-import-$s"
 
-  # Settings -> Screenshot Vault, where the text now lives.
   open_home
   rec_start "04f-vault-$s"
   tap_text "Settings"
   sleep 2.5
   if ! tap_text "Screenshot Vault"; then
-    adb shell input swipe 540 1400 540 700 300 >/dev/null 2>&1
+    adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 300 >/dev/null 2>&1
     sleep 1
     tap_text "Screenshot Vault"
   fi
   sleep 4
   shot "04g-vault-$s"
   uidump "04g-vault-$s"
-  adb shell input tap 540 700 >/dev/null 2>&1
+  adb shell input tap "$CX" $((H * 37 / 100)) >/dev/null 2>&1
   sleep 4
   rec_stop "04f-vault-$s"
   shot "04h-ocr-text-$s"
@@ -315,14 +316,14 @@ beat5_search() {
   tap_text "Settings"
   sleep 2.5
   if ! tap_text "Screenshot Vault"; then
-    adb shell input swipe 540 1400 540 700 300 >/dev/null 2>&1
+    adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 300 >/dev/null 2>&1
     sleep 1
     tap_text "Screenshot Vault"
   fi
   sleep 3
   rec_start "05a-search-$s"
   if ! tap_text "Search text inside screenshots"; then
-    adb shell input tap 540 550 >/dev/null 2>&1
+    adb shell input tap "$CX" $((H * 29 / 100)) >/dev/null 2>&1
   fi
   sleep 1.5
   adb shell input text "$OCR_WORD"
@@ -330,7 +331,7 @@ beat5_search() {
   shot "05b-results-$s"
   uidump "05b-results-$s"
   if ! tap_text "$OCR_WORD"; then
-    adb shell input tap 540 620 >/dev/null 2>&1
+    adb shell input tap "$CX" $((H * 32 / 100)) >/dev/null 2>&1
   fi
   sleep 5
   rec_stop "05a-search-$s"
@@ -354,13 +355,13 @@ beat6_offline() {
   tap_text "Settings"
   sleep 2.5
   if ! tap_text "Screenshot Vault"; then
-    adb shell input swipe 540 1400 540 700 300 >/dev/null 2>&1
+    adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 300 >/dev/null 2>&1
     sleep 1
     tap_text "Screenshot Vault"
   fi
   sleep 3
   if ! tap_text "Search text inside screenshots"; then
-    adb shell input tap 540 550 >/dev/null 2>&1
+    adb shell input tap "$CX" $((H * 29 / 100)) >/dev/null 2>&1
   fi
   sleep 1.5
   adb shell input text "$OCR_WORD"
@@ -368,7 +369,7 @@ beat6_offline() {
   shot "06c-offline-results-$s"
   uidump "06c-offline-results-$s"
   if ! tap_text "$OCR_WORD"; then
-    adb shell input tap 540 620 >/dev/null 2>&1
+    adb shell input tap "$CX" $((H * 32 / 100)) >/dev/null 2>&1
   fi
   sleep 5
   shot "06d-offline-hit-$s"
@@ -379,14 +380,20 @@ beat6_offline() {
   back
 }
 
-rotate_landscape() {
-  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
-  adb shell settings put system user_rotation 1 >/dev/null 2>&1
-  sleep 3
-}
-rotate_portrait() {
-  adb shell settings put system user_rotation 0 >/dev/null 2>&1
-  sleep 3
+# ---------------------------------------------------------------- b-roll
+broll() {
+  local s="$1"
+  log "broll ($s)"
+  open_home
+  sleep 2
+  rec_start "07a-vault-scroll-$s"
+  adb shell input swipe "$CX" "$LOW" "$CX" "$HIGH" 400 >/dev/null 2>&1
+  sleep 1.2
+  adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 500 >/dev/null 2>&1
+  sleep 1.2
+  adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 700 >/dev/null 2>&1
+  sleep 2
+  rec_stop "07a-vault-scroll-$s"
 }
 
 main() {
@@ -395,7 +402,6 @@ main() {
   adb install -r "$WORK/momostack-debug.apk" 2>&1 | tail -2
   probe
 
-  # Seed first and let the vault settle, so the film never shows an empty app.
   for u in "https://github.com/hamza140202/link-vault" \
            "https://huggingface.co/google/gemma-2-2b" \
            "https://www.youtube.com/watch?v=dQw4w9WgXcQ" \
@@ -406,21 +412,14 @@ main() {
   open_home
   shot "00b-vault-seeded"
 
-  rotate_portrait
+  fps_probe "p"
   beat1_mess "p" || log "beat1 failed"
   beat2_share "p" || log "beat2 failed"
   beat3_fill "p" || log "beat3 failed"
   beat4_ocr "p" || log "beat4 failed"
   beat5_search "p" || log "beat5 failed"
   beat6_offline "p" || log "beat6 failed"
-
-  rotate_landscape
-  beat2_share "l" || log "beat2 landscape failed"
-  beat3_fill "l" || log "beat3 landscape failed"
-  beat4_ocr "l" || log "beat4 landscape failed"
-  beat5_search "l" || log "beat5 landscape failed"
-  beat6_offline "l" || log "beat6 landscape failed"
-  rotate_portrait
+  broll "p" || log "broll failed"
 
   adb logcat -d > "$WORK/logs/logcat.txt" 2>/dev/null || true
   log "done: $(ls -1 "$CLIPS" | wc -l) clips, $(ls -1 "$SHOTS" | wc -l) screenshots"
