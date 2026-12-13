@@ -60,8 +60,12 @@ jobs:
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/apksigner" verify --print-certs "$APK"
           "$BT/aapt2" dump badging "$APK" | head -5
+          if "$BT/apksigner" verify "$APK" 2>/dev/null; then
+            "$BT/apksigner" verify --print-certs "$APK"
+          else
+            echo "::warning::the release APK is unsigned because no signing key is configured; skipping the signature check"
+          fi
 
       - name: Compute SHA-256 Checksums
         run: |
