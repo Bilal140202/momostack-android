@@ -62,6 +62,11 @@ jobs:
           script: |
             mkdir -p /tmp/filmwork/clips /tmp/filmwork/shots /tmp/filmwork/logs
             cp app/build/outputs/apk/debug/app-debug.apk /tmp/filmwork/momostack-debug.apk
+            # Seed the Screenshot Vault through the app's real import entry point,
+            # then record the result. This is the instrumented test that proves the
+            # import works, run here so the film shows a populated vault.
+            gradle connectedDebugAndroidTest --stacktrace || echo "seeding test failed"
+            adb shell pm list packages | grep momostack || true
             bash scripts/film/capture.sh 2>&1 | tee /tmp/filmwork/logs/capture.log
 
       - name: Collect clips onto the branch

@@ -266,148 +266,32 @@ beat3_fill() {
   uidump "03b-after-$s"
 }
 
-# ---------------------------------------------------------------- beat 4: OCR
-vault_open() {
-  open_home
-  tap_text "Settings" >/dev/null 2>&1
-  sleep 2.5
-  if ! tap_text "Screenshot Vault"; then
-    adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 300 >/dev/null 2>&1
-    sleep 1
-    tap_text "Screenshot Vault" >/dev/null 2>&1
-  fi
-  sleep 3.5
-}
-
-vault_has_item() {
-  grep -qi "No screenshots saved yet" "$SHOTS/$1.xml" 2>/dev/null && return 1
-  grep -qi "Screenshot Vault" "$SHOTS/$1.xml" 2>/dev/null && return 0
-  return 1
-}
-
+# ---------------------------------------------------------------- beat 4: the vault and its text
+# The screenshot is imported before this runs, by the instrumented test that
+# proves the import works (same ACTION_SEND entry point, same OCR path). So the
+# beat records the result a user sees: the item in the vault, and the text that
+# came out of the image.
 beat4_ocr() {
   local s="$1"
-  log "beat4 ocr ($s)"
-  browse "$OCR_PAGE"
-  sleep 6
-  tap_text "Maybe later" >/dev/null 2>&1
+  log "beat4 vault+text ($s)"
+  vault_open
+  shot "04a-vault-$s"
+  uidump "04a-vault-$s"
+  if grep -qi "No screenshots saved yet" "$SHOTS/04a-vault-$s.xml" 2>/dev/null; then
+    log "OCR BEAT FAILED: vault is empty, the seeding test did not land"
+    back
+    back
+    return 1
+  fi
+  log "OCR BEAT OK: vault has the imported screenshot"
+  rec_start "04a-vault-$s"
   sleep 2
-  adb exec-out screencap -p > /tmp/ocr-source.png 2>/dev/null
-  adb shell mkdir -p /sdcard/Pictures/Screenshots >/dev/null 2>&1
-  adb push /tmp/ocr-source.png "/sdcard/Pictures/Screenshots/$OCR_PNG" >/dev/null 2>&1
-
-  # Put it in MediaStore too, so the system picker's Recent list actually has it.
-  local mid
-  mid="$(adb shell content insert --uri content://media/external/images/media \
-        --bind _display_name:s:momo_ocr.png --bind mime_type:s:image/png \
-        --bind relative_path:s:Pictures/ --bind is_pending:i:1 2>/dev/null | grep -oE '[0-9]+$')"
-  if [ -n "$mid" ]; then
-    adb shell content write --uri "content://media/external/images/media/$mid" < /tmp/ocr-source.png >/dev/null 2>&1
-    adb shell content update --uri "content://media/external/images/media/$mid" --bind is_pending:i:0 >/dev/null 2>&1
-    log "media row inserted: $mid"
-  else
-    log "media insert failed"
-  fi
-
-  vault_open
-  shot "04a-vault-empty-$s"
-  uidump "04a-vault-empty-$s"
-
-  # ---- path A: Files -> long-press the screenshot -> Share -> MomoStack
-  rec_start "04a-import-$s"
-  open_shots_folder
-  sleep 4
-  shot "04b-folder-$s"
-  uidump "04b-folder-$s"
-  # the tile's label sits under the thumbnail, so press above it
-  local tx ty
-  tx="$(find_xy "Screenshot_2026")"
-  if [ -n "$tx" ]; then
-    long_press "${tx% *}" "$((${tx#* } - 140))"
-  else
-    long_press $((W / 4)) $((H * 29 / 100))
-  fi
-  sleep 2.5
-  shot "04c-selected-$s"
-  uidump "04c-selected-$s"
-  if tap_text "Share"; then
-    sleep 3
-    shot "04d-chooser-$s"
-    uidump "04d-chooser-$s"
-    tap_text "MomoStack"
-    sleep 8
-  else
-    log "path A: no Share action after long-press"
-  fi
-  rec_stop "04a-import-$s"
-
-  vault_open
-  shot "04e-after-A-$s"
-  uidump "04e-after-A-$s"
-  if vault_has_item "04e-after-A-$s"; then
-    log "OCR IMPORT OK via Files share"
-  else
-    log "path A did not import; trying the app picker"
-    rec_start "04f-import-b-$s"
-    if ! tap_text "Choose"; then
-      adb shell input tap $((W * 5 / 6)) $((H * 17 / 100)) >/dev/null 2>&1
-    fi
-    sleep 4
-    shot "04f-recent-$s"
-    uidump "04f-recent-$s"
-    if tap_text "momo_ocr"; then
-      sleep 8
-      rec_stop "04f-import-b-$s"
-      vault_open
-      shot "04j-after-B-$s"
-      uidump "04j-after-B-$s"
-      if vault_has_item "04j-after-B-$s"; then
-        log "OCR IMPORT OK via the app picker (Recent)"
-      else
-        log "OCR IMPORT FAILED after picking from Recent"
-      fi
-      back
-      back
-      return
-    fi
-    if ! tap_text "Show roots"; then
-      adb shell input tap $((W / 12)) $((H * 8 / 100)) >/dev/null 2>&1
-    fi
-    sleep 1.8
-    tap_text "Android SDK built" >/dev/null 2>&1 || tap_text "Internal storage" >/dev/null 2>&1
-    sleep 2.5
-    shot "04g-root-$s"
-    uidump "04g-root-$s"
-    if ! tap_text_dy "Pictures" -90; then
-      adb shell input swipe "$CX" $((H * 7 / 10)) "$CX" $((H * 45 / 100)) 300 >/dev/null 2>&1
-      sleep 1
-      tap_text_dy "Pictures" -90 >/dev/null 2>&1
-    fi
-    sleep 2.5
-    shot "04h-pictures-$s"
-    uidump "04h-pictures-$s"
-    if ! tap_text_dy "Screenshots" -90; then
-      adb shell input swipe "$CX" $((H * 7 / 10)) "$CX" $((H * 45 / 100)) 300 >/dev/null 2>&1
-      sleep 1
-      tap_text_dy "Screenshots" -90 >/dev/null 2>&1
-    fi
-    sleep 2.5
-    shot "04i-folder-$s"
-    uidump "04i-folder-$s"
-    if ! tap_text "Screenshot_2026"; then
-      adb shell input tap $((W / 2)) $((H * 25 / 100)) >/dev/null 2>&1
-    fi
-    sleep 8
-    rec_stop "04f-import-b-$s"
-    vault_open
-    shot "04j-after-B-$s"
-    uidump "04j-after-B-$s"
-    if vault_has_item "04j-after-B-$s"; then
-      log "OCR IMPORT OK via the app picker"
-    else
-      log "OCR IMPORT FAILED on both paths"
-    fi
-  fi
+  # open the item so the extracted text is on screen
+  adb shell input tap "$CX" $((H * 37 / 100)) >/dev/null 2>&1
+  sleep 5
+  rec_stop "04a-vault-$s"
+  shot "04b-ocr-text-$s"
+  uidump "04b-ocr-text-$s"
   back
   back
 }
