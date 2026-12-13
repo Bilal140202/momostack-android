@@ -196,26 +196,31 @@ beat1_mess() {
   local s="$1"
   log "beat1 mess ($s)"
   adb shell mkdir -p /sdcard/Pictures/Screenshots >/dev/null 2>&1
-  local urls="https://en.wikipedia.org/wiki/Espresso
-https://news.ycombinator.com/
-https://en.wikipedia.org/wiki/SQLite
-https://kotlinlang.org/docs/coroutines-overview.html
-https://developer.android.com/jetpack/compose
-https://en.wikipedia.org/wiki/Coffee
-https://en.wikipedia.org/wiki/Android_(operating_system)
-https://kotlinlang.org/docs/flow.html
-https://developer.android.com/guide/topics/media/mediasession
-https://en.wikipedia.org/wiki/Espresso_machine"
+  # A plain for-loop over a one-line list. The herestring version of this ran a
+  # single iteration on the runner, so only one screenshot ever landed in the
+  # folder and the "mess" was one file.
   local i=0
-  while IFS= read -r u; do
+  for u in \
+    "https://en.wikipedia.org/wiki/Espresso" \
+    "https://news.ycombinator.com/" \
+    "https://en.wikipedia.org/wiki/SQLite" \
+    "https://kotlinlang.org/docs/coroutines-overview.html" \
+    "https://developer.android.com/jetpack/compose" \
+    "https://en.wikipedia.org/wiki/Coffee" \
+    "https://en.wikipedia.org/wiki/Android_(operating_system)" \
+    "https://kotlinlang.org/docs/flow.html" \
+    "https://developer.android.com/guide/topics/media/mediasession" \
+    "https://en.wikipedia.org/wiki/Espresso_machine" ; do
     i=$((i + 1))
+    log "pile $i/10"
     browse "$u"
     sleep 2.4
     adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 300 >/dev/null 2>&1
     sleep 0.8
     adb exec-out screencap -p > "/tmp/roll-$i.png" 2>/dev/null
-    adb push "/tmp/roll-$i.png" "/sdcard/Pictures/Screenshots/Screenshot_202612$(printf %02d $((9 + (i / 6))))-$(printf %02d $((10 + i % 6)))-$(printf %02d $((20 + i % 9)))-$((100 + i)).png" >/dev/null 2>&1
-  done <<< "$urls"
+    adb push "/tmp/roll-$i.png" "/sdcard/Pictures/Screenshots/Screenshot_20261213-1420$(printf %02d $i)-$(printf %02d $((100 + i))).png" >/dev/null 2>&1
+  done
+  log "pile: $(adb shell ls /sdcard/Pictures/Screenshots 2>/dev/null | wc -l) files in the folder"
   adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
   sleep 1
 
