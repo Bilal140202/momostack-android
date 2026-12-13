@@ -1,38 +1,38 @@
 Performing Streamed Install
 Success
-[film] 13:27:00 probe: 768x1280
-[film] 13:27:46 fps probe (p)
-[film] 13:27:51 REC start 00-fps-probe-p
-[film] 13:28:11 REC stop 00-fps-probe-p (1046452 bytes)
-[film] 13:28:11 beat1 mess (p)
-[film] 13:28:17 REC start 01a-recents-p
-[film] 13:28:29 REC stop 01a-recents-p (672903 bytes)
-[film] 13:28:30 REC start 01c-roll-p
-[film] 13:28:44 REC stop 01c-roll-p (362293 bytes)
-[film] 13:28:44 beat2 share (p)
-[film] 13:28:52 REC start 02a-share-p
-[film] 13:29:01 tap 'MomoStack' -> 213 754
-[film] 13:29:09 REC stop 02a-share-p (1216143 bytes)
-[film] 13:29:09 beat3 fill (p)
-[film] 13:29:14 REC start 03a-fill-p
-[film] 13:29:44 REC stop 03a-fill-p (1698606 bytes)
-[film] 13:29:46 beat4 vault+text (p)
+[film] 13:38:32 probe: 768x1280
+[film] 13:39:18 fps probe (p)
+[film] 13:39:23 REC start 00-fps-probe-p
+[film] 13:39:44 REC stop 00-fps-probe-p (1070681 bytes)
+[film] 13:39:44 beat1 mess (p)
+[film] 13:39:50 REC start 01a-recents-p
+[film] 13:40:02 REC stop 01a-recents-p (533114 bytes)
+[film] 13:40:03 REC start 01c-roll-p
+[film] 13:40:16 REC stop 01c-roll-p (381008 bytes)
+[film] 13:40:16 beat2 share (p)
+[film] 13:40:25 REC start 02a-share-p
+[film] 13:40:34 tap 'MomoStack' -> 213 754
+[film] 13:40:42 REC stop 02a-share-p (1323590 bytes)
+[film] 13:40:42 beat3 fill (p)
+[film] 13:40:48 REC start 03a-fill-p
+[film] 13:41:17 REC stop 03a-fill-p (1856013 bytes)
+[film] 13:41:19 beat4 vault+text (p)
 scripts/film/capture.sh: line 277: vault_open: command not found
-[film] 13:29:48 OCR BEAT OK: vault has the imported screenshot
-[film] 13:29:48 REC start 04a-vault-p
-[film] 13:30:01 REC stop 04a-vault-p (592708 bytes)
-[film] 13:30:07 beat5 search (p)
-[film] 13:30:13 tap 'Settings' -> 685 1094
-[film] 13:30:18 tap 'Screenshot Vault' -> 247 960
-[film] 13:30:21 REC start 05a-search-p
-[film] 13:30:26 tap 'Search text inside screenshots' -> 384 416
-[film] 13:30:40 tap 'crema' -> 384 416
-[film] 13:30:48 REC stop 05a-search-p (997229 bytes)
-[film] 13:30:54 beat6 offline (p)
-[film] 13:30:59 REC start 06a-offline-p
-[film] 13:31:09 tap 'Settings' -> 685 1094
-[film] 13:31:15 tap 'Screenshot Vault' -> 247 960
-[film] 13:31:21 tap 'Search text inside screenshots' -> 384 416
-[film] 13:31:36 tap 'crema' -> 384 416
-[film] 13:31:45 REC stop 06a-offline-p (2214515 bytes)
-[film] 13:31:51 done: 8 clips, 25 screenshots
+scripts/film/capture.sh: line 280: vault_has_item: command not found
+[film] 13:41:22 OCR BEAT FAILED: vault is empty, the seeding test did not land
+[film] 13:41:26 beat4 failed
+[film] 13:41:26 beat5 search (p)
+[film] 13:41:32 tap 'Settings' -> 685 1094
+[film] 13:41:37 tap 'Screenshot Vault' -> 247 960
+[film] 13:41:40 REC start 05a-search-p
+[film] 13:41:45 tap 'Search text inside screenshots' -> 384 416
+[film] 13:41:59 tap 'crema' -> 384 416
+[film] 13:42:07 REC stop 05a-search-p (1100731 bytes)
+[film] 13:42:13 beat6 offline (p)
+[film] 13:42:17 REC start 06a-offline-p
+[film] 13:42:28 tap 'Settings' -> 685 1094
+[film] 13:42:34 tap 'Screenshot Vault' -> 247 960
+[film] 13:42:40 tap 'Search text inside screenshots' -> 384 416
+[film] 13:42:56 tap 'crema' -> 384 416
+[film] 13:43:05 REC stop 06a-offline-p (2263110 bytes)
+[film] 13:43:11 done: 7 clips, 23 screenshots
