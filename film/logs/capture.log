@@ -1,36 +1,47 @@
-[film] 14:48:14 app already installed; leaving its data alone
-[film] 14:48:14 probe: 768x1280
-[film] 14:48:59 fps probe (p)
-[film] 14:49:04 REC start 00-fps-probe-p
-[film] 14:49:25 REC stop 00-fps-probe-p (1015998 bytes)
-[film] 14:49:25 beat1 mess (p)
-[film] 14:49:31 REC start 01a-recents-p
-[film] 14:49:42 REC stop 01a-recents-p (613262 bytes)
-[film] 14:49:44 REC start 01c-roll-p
-[film] 14:49:57 REC stop 01c-roll-p (301443 bytes)
-[film] 14:49:57 beat2 share (p)
-[film] 14:50:06 REC start 02a-share-p
-[film] 14:50:14 tap 'MomoStack' -> 213 754
-[film] 14:50:22 REC stop 02a-share-p (806551 bytes)
-[film] 14:50:22 beat3 fill (p)
-[film] 14:50:27 REC start 03a-fill-p
-[film] 14:50:56 REC stop 03a-fill-p (1612759 bytes)
-[film] 14:50:59 beat4 vault+text (p)
-[film] 14:51:09 tap 'Screenshot Vault' -> 247 960
-[film] 14:51:15 OCR BEAT OK: vault has the imported screenshot
-[film] 14:51:15 REC start 04a-vault-p
-[film] 14:51:21 tap 'Shared from another app' -> 398 612
-[film] 14:51:29 REC stop 04a-vault-p (265022 bytes)
-[film] 14:51:34 beat5 search (p)
-[film] 14:51:39 tap 'Settings' -> 122 136
-[film] 14:51:44 tap 'Screenshot Vault' -> 247 960
-[film] 14:51:47 REC start 05a-search-p
-[film] 14:51:50 tap 'Search text inside screenshots' -> 384 416
-[film] 14:52:10 REC stop 05a-search-p (796177 bytes)
-[film] 14:52:15 beat6 offline (p)
-[film] 14:52:19 REC start 06a-offline-p
-[film] 14:52:31 tap 'Settings' -> 685 1094
-[film] 14:52:36 tap 'Screenshot Vault' -> 247 960
-[film] 14:52:41 tap 'Search text inside screenshots' -> 384 416
-[film] 14:53:01 REC stop 06a-offline-p (1972261 bytes)
-[film] 14:53:07 done: 8 clips, 25 screenshots
+[film] 15:10:58 app already installed; leaving its data alone
+[film] 15:10:58 probe: 768x1280
+[film] 15:11:44 fps probe (p)
+[film] 15:11:49 REC start 00-fps-probe-p
+[film] 15:12:10 REC stop 00-fps-probe-p (1097389 bytes)
+[film] 15:12:10 beat1 mess (p)
+[film] 15:12:10 pile 1/10
+[film] 15:12:15 pile 2/10
+[film] 15:12:19 pile 3/10
+[film] 15:12:23 pile 4/10
+[film] 15:12:28 pile 5/10
+[film] 15:12:32 pile 6/10
+[film] 15:12:36 pile 7/10
+[film] 15:12:40 pile 8/10
+[film] 15:12:45 pile 9/10
+[film] 15:12:49 pile 10/10
+[film] 15:12:54 pile: 10 files in the folder
+[film] 15:12:55 REC start 01a-recents-p
+[film] 15:13:07 REC stop 01a-recents-p (629931 bytes)
+[film] 15:13:15 REC start 01c-roll-p
+[film] 15:13:25 REC stop 01c-roll-p (611984 bytes)
+[film] 15:13:25 beat2 share (p)
+[film] 15:13:34 REC start 02a-share-p
+[film] 15:13:42 tap 'MomoStack' -> 213 754
+[film] 15:13:49 REC stop 02a-share-p (687307 bytes)
+[film] 15:13:50 beat3 fill (p)
+[film] 15:13:55 REC start 03a-fill-p
+[film] 15:14:24 REC stop 03a-fill-p (1870486 bytes)
+[film] 15:14:27 beat4 vault+text (p)
+[film] 15:14:37 tap 'Screenshot Vault' -> 247 960
+[film] 15:14:43 OCR BEAT OK: vault has the imported screenshot
+[film] 15:14:43 REC start 04a-vault-p
+[film] 15:14:49 tap 'Shared from another app' -> 398 612
+[film] 15:14:57 REC stop 04a-vault-p (300182 bytes)
+[film] 15:15:02 beat5 search (p)
+[film] 15:15:07 tap 'Settings' -> 122 136
+[film] 15:15:12 tap 'Screenshot Vault' -> 247 960
+[film] 15:15:15 REC start 05a-search-p
+[film] 15:15:19 tap 'Search text inside screenshots' -> 384 416
+[film] 15:15:39 REC stop 05a-search-p (729397 bytes)
+[film] 15:15:44 beat6 offline (p)
+[film] 15:15:49 REC start 06a-offline-p
+[film] 15:16:00 tap 'Settings' -> 685 1094
+[film] 15:16:05 tap 'Screenshot Vault' -> 247 960
+[film] 15:16:11 tap 'Search text inside screenshots' -> 384 416
+[film] 15:16:31 REC stop 06a-offline-p (1914183 bytes)
+[film] 15:16:36 done: 8 clips, 25 screenshots
