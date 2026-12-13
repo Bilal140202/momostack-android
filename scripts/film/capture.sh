@@ -251,11 +251,27 @@ beat3_fill() {
 }
 
 # ---------------------------------------------------------------- beat 4: OCR
+vault_open() {
+  open_home
+  tap_text "Settings" >/dev/null 2>&1
+  sleep 2.5
+  if ! tap_text "Screenshot Vault"; then
+    adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 300 >/dev/null 2>&1
+    sleep 1
+    tap_text "Screenshot Vault" >/dev/null 2>&1
+  fi
+  sleep 3.5
+}
+
+vault_has_item() {
+  grep -qi "No screenshots saved yet" "$SHOTS/$1.xml" 2>/dev/null && return 1
+  grep -qi "Screenshot Vault" "$SHOTS/$1.xml" 2>/dev/null && return 0
+  return 1
+}
+
 beat4_ocr() {
   local s="$1"
   log "beat4 ocr ($s)"
-  # The screenshot is a real screenshot: the browser showing a real page,
-  # captured off the device, then imported the way a person imports one.
   browse "$OCR_PAGE"
   sleep 6
   tap_text "Maybe later" >/dev/null 2>&1
@@ -264,64 +280,113 @@ beat4_ocr() {
   adb shell mkdir -p /sdcard/Pictures/Screenshots >/dev/null 2>&1
   adb push /tmp/ocr-source.png "/sdcard/Pictures/Screenshots/$OCR_PNG" >/dev/null 2>&1
 
-  open_home
-  tap_text "Settings"
-  sleep 2.5
-  if ! tap_text "Screenshot Vault"; then
-    adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 300 >/dev/null 2>&1
-    sleep 1
-    tap_text "Screenshot Vault"
-  fi
-  sleep 3.5
-  shot "04a-vault-empty-$s"
-
-  rec_start "04a-import-$s"
-  # The app's own Choose button -> the system document picker.
-  if ! tap_text "Choose"; then
-    adb shell input tap $((W * 5 / 6)) $((H * 17 / 100)) >/dev/null 2>&1
-  fi
-  sleep 4
-  shot "04b-picker-$s"
-  uidump "04b-picker-$s"
-  # Drawer -> Internal storage -> Pictures -> Screenshots -> the file.
-  if ! tap_text "Show roots"; then
-    adb shell input tap $((W / 12)) $((H * 8 / 100)) >/dev/null 2>&1
-  fi
-  sleep 1.8
-  shot "04c-roots-$s"
-  uidump "04c-roots-$s"
-  # The internal-storage root is labelled with the device name on this image.
-  if ! tap_text "Android SDK built"; then
-    tap_text "Internal storage" || tap_text "sdk_gphone" || tap_text "Downloads"
-  fi
-  sleep 2.5
-  shot "04d-root-open-$s"
-  uidump "04d-root-open-$s"
-  if ! tap_text "Pictures"; then
-    adb shell input swipe "$CX" $((H * 7 / 10)) "$CX" $((H * 3 / 10)) 300 >/dev/null 2>&1
-    sleep 1
-    tap_text "Pictures"
-  fi
-  sleep 2
-  tap_text "Screenshots" || true
-  sleep 2
-  shot "04e-folder-$s"
-  uidump "04e-folder-$s"
-  if ! tap_text "Screenshot_2026"; then
-    adb shell input tap $((W / 2)) $((H * 22 / 100)) >/dev/null 2>&1
-  fi
-  sleep 7
-  rec_stop "04a-import-$s"
-  shot "04f-after-import-$s"
-  uidump "04f-after-import-$s"
-  # Prove it landed: the vault must no longer say it is empty.
-  if grep -qi "No screenshots saved yet" "$SHOTS/04f-after-import-$s.xml" 2>/dev/null; then
-    log "OCR IMPORT FAILED: vault still empty after the picker"
-  elif grep -qi "Screenshot Vault" "$SHOTS/04f-after-import-$s.xml" 2>/dev/null; then
-    log "OCR IMPORT OK: vault shows an item"
+  # Put it in MediaStore too, so the system picker's Recent list actually has it.
+  local mid
+  mid="$(adb shell content insert --uri content://media/external/images/media \
+        --bind _display_name:s:momo_ocr.png --bind mime_type:s:image/png \
+        --bind relative_path:s:Pictures/ --bind is_pending:i:1 2>/dev/null | grep -oE '[0-9]+$')"
+  if [ -n "$mid" ]; then
+    adb shell content write --uri "content://media/external/images/media/$mid" < /tmp/ocr-source.png >/dev/null 2>&1
+    adb shell content update --uri "content://media/external/images/media/$mid" --bind is_pending:i:0 >/dev/null 2>&1
+    log "media row inserted: $mid"
   else
-    log "OCR IMPORT UNKNOWN: not on the vault screen after the picker"
+    log "media insert failed"
   fi
+
+  vault_open
+  shot "04a-vault-empty-$s"
+  uidump "04a-vault-empty-$s"
+
+  # ---- path A: Files -> long-press the screenshot -> Share -> MomoStack
+  rec_start "04a-import-$s"
+  open_shots_folder
+  sleep 4
+  shot "04b-folder-$s"
+  uidump "04b-folder-$s"
+  adb shell input swipe $((W / 4)) $((H * 29 / 100)) $((W / 4)) $((H * 29 / 100)) 900 >/dev/null 2>&1
+  sleep 2.5
+  shot "04c-selected-$s"
+  uidump "04c-selected-$s"
+  if tap_text "Share"; then
+    sleep 3
+    shot "04d-chooser-$s"
+    uidump "04d-chooser-$s"
+    tap_text "MomoStack"
+    sleep 8
+  else
+    log "path A: no Share action after long-press"
+  fi
+  rec_stop "04a-import-$s"
+
+  vault_open
+  shot "04e-after-A-$s"
+  uidump "04e-after-A-$s"
+  if vault_has_item "04e-after-A-$s"; then
+    log "OCR IMPORT OK via Files share"
+  else
+    log "path A did not import; trying the app picker"
+    rec_start "04f-import-b-$s"
+    if ! tap_text "Choose"; then
+      adb shell input tap $((W * 5 / 6)) $((H * 17 / 100)) >/dev/null 2>&1
+    fi
+    sleep 4
+    shot "04f-recent-$s"
+    uidump "04f-recent-$s"
+    if tap_text "momo_ocr"; then
+      sleep 8
+      rec_stop "04f-import-b-$s"
+      vault_open
+      shot "04j-after-B-$s"
+      uidump "04j-after-B-$s"
+      if vault_has_item "04j-after-B-$s"; then
+        log "OCR IMPORT OK via the app picker (Recent)"
+      else
+        log "OCR IMPORT FAILED after picking from Recent"
+      fi
+      back
+      back
+      return
+    fi
+    if ! tap_text "Show roots"; then
+      adb shell input tap $((W / 12)) $((H * 8 / 100)) >/dev/null 2>&1
+    fi
+    sleep 1.8
+    tap_text "Android SDK built" >/dev/null 2>&1 || tap_text "Internal storage" >/dev/null 2>&1
+    sleep 2.5
+    shot "04g-root-$s"
+    uidump "04g-root-$s"
+    if ! tap_text "Pictures"; then
+      adb shell input swipe "$CX" $((H * 7 / 10)) "$CX" $((H * 45 / 100)) 300 >/dev/null 2>&1
+      sleep 1
+      tap_text "Pictures" >/dev/null 2>&1
+    fi
+    sleep 2.5
+    shot "04h-pictures-$s"
+    uidump "04h-pictures-$s"
+    if ! tap_text "Screenshots"; then
+      adb shell input swipe "$CX" $((H * 7 / 10)) "$CX" $((H * 45 / 100)) 300 >/dev/null 2>&1
+      sleep 1
+      tap_text "Screenshots" >/dev/null 2>&1
+    fi
+    sleep 2.5
+    shot "04i-folder-$s"
+    uidump "04i-folder-$s"
+    if ! tap_text "Screenshot_2026"; then
+      adb shell input tap $((W / 2)) $((H * 25 / 100)) >/dev/null 2>&1
+    fi
+    sleep 8
+    rec_stop "04f-import-b-$s"
+    vault_open
+    shot "04j-after-B-$s"
+    uidump "04j-after-B-$s"
+    if vault_has_item "04j-after-B-$s"; then
+      log "OCR IMPORT OK via the app picker"
+    else
+      log "OCR IMPORT FAILED on both paths"
+    fi
+  fi
+  back
+  back
 }
 
 # ---------------------------------------------------------------- beat 5: search
