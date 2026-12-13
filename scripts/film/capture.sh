@@ -235,14 +235,24 @@ beat1_mess() {
   adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
   sleep 1
 
-  rec_start "01c-roll-$s"
+  # Open on the pile. The folder has to be open and drawn BEFORE the recording
+  # starts, otherwise the first frames of the film are a folder icon, not the
+  # thing the line is about.
   open_shots_folder
-  sleep 3.5
+  sleep 5
   shot "01b-roll-$s"
   uidump "01b-roll-$s"
+  if ! grep -qi "Screenshot_" "$SHOTS/01b-roll-$s.xml" 2>/dev/null; then
+    log "PILE NOT DRAWN: the folder did not show the screenshots"
+    sleep 4
+    shot "01b-roll-$s"
+    uidump "01b-roll-$s"
+  fi
+  rec_start "01c-roll-$s"
+  sleep 1.2
   # One deliberate move, then still. No continuous scrolling anywhere.
-  adb shell input swipe "$CX" $((H * 70 / 100)) $((H * 45 / 100)) 700 >/dev/null 2>&1
-  sleep 2.5
+  adb shell input swipe "$CX" $((H * 74 / 100)) $((H * 40 / 100)) 700 >/dev/null 2>&1
+  sleep 3.2
   rec_stop "01c-roll-$s"
   shot "01c-roll-$s"
 }

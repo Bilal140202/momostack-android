@@ -95,9 +95,19 @@ jobs:
           git add -f film
           git commit -m "film: capture run ${GITHUB_RUN_NUMBER}" || echo "nothing new to commit"
           # The branch may have moved while the emulator was recording; rebase before pushing.
-          git fetch origin film-capture
-          git rebase origin/film-capture || git rebase --abort
-          git push origin HEAD:film-capture || echo "push failed"
+          # Another run can commit while this one is recording. Rebase, then
+          # retry the push: a rejected push used to leave the clips only in the
+          # artifact, with the step still green.
+          for attempt in 1 2 3; do
+            git fetch origin film-capture
+            git rebase origin/film-capture || git rebase --abort
+            if git push origin HEAD:film-capture; then
+              echo "pushed on attempt $attempt"
+              break
+            fi
+            echo "push attempt $attempt rejected; retrying"
+            sleep 10
+          done
 
       - name: Keep the clips as an artifact too
         if: always()
