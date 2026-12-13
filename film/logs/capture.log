@@ -1,49 +1,46 @@
 Performing Streamed Install
 Success
-[film] 04:41:31 probe: 768x1280
-[film] 04:42:17 fps probe (p)
-[film] 04:42:22 REC start 00-fps-probe-p
-[film] 04:42:43 REC stop 00-fps-probe-p (1006721 bytes)
-[film] 04:42:43 beat1 mess (p)
-[film] 04:42:50 REC start 01a-recents-p
-[film] 04:43:01 REC stop 01a-recents-p (802640 bytes)
-[film] 04:43:03 REC start 01c-roll-p
-[film] 04:43:16 REC stop 01c-roll-p (360179 bytes)
-[film] 04:43:16 beat2 share (p)
-[film] 04:43:25 REC start 02a-share-p
-[film] 04:43:34 tap 'MomoStack' -> 213 754
-[film] 04:43:41 REC stop 02a-share-p (1020051 bytes)
-[film] 04:43:41 beat3 fill (p)
-[film] 04:43:47 REC start 03a-fill-p
-[film] 04:44:16 REC stop 03a-fill-p (1730034 bytes)
-[film] 04:44:18 beat4 ocr (p)
-[film] 04:44:35 tap 'Settings' -> 685 1094
-[film] 04:44:40 tap 'Screenshot Vault' -> 247 960
-[film] 04:44:44 REC start 04a-import-p
-[film] 04:44:48 tap 'Choose' -> 607 264
-[film] 04:44:56 tap 'Show roots' -> 72 112
-[film] 04:45:01 MISS tap 'Internal storage'
-[film] 04:45:03 MISS tap 'sdk_gphone'
-[film] 04:45:05 tap 'Download' -> 336 328
-[film] 04:45:10 MISS tap 'Pictures'
-[film] 04:45:14 MISS tap 'Pictures'
-[film] 04:45:17 MISS tap 'Screenshots'
-[film] 04:45:23 MISS tap 'Screenshot_2026'
-[film] 04:45:33 REC stop 04a-import-p (729813 bytes)
-[film] 04:45:35 OCR IMPORT OK: vault has an item
-[film] 04:45:35 beat5 search (p)
-[film] 04:45:40 MISS tap 'Settings'
-[film] 04:45:44 MISS tap 'Screenshot Vault'
-[film] 04:45:47 MISS tap 'Screenshot Vault'
-[film] 04:45:50 REC start 05a-search-p
-[film] 04:45:53 MISS tap 'Search text inside screenshots'
-[film] 04:46:03 MISS tap 'crema'
-[film] 04:46:12 REC stop 05a-search-p (96278 bytes)
-[film] 04:46:17 beat6 offline (p)
-[film] 04:46:21 REC start 06a-offline-p
-[film] 04:46:32 tap 'Settings' -> 685 1094
-[film] 04:46:39 tap 'Screenshot Vault' -> 247 960
-[film] 04:46:45 tap 'Search text inside screenshots' -> 384 416
-[film] 04:46:59 tap 'crema' -> 384 416
-[film] 04:47:08 REC stop 06a-offline-p (2165000 bytes)
-[film] 04:47:14 done: 8 clips, 32 screenshots
+[film] 04:52:53 probe: 768x1280
+[film] 04:53:39 fps probe (p)
+[film] 04:53:44 REC start 00-fps-probe-p
+[film] 04:54:05 REC stop 00-fps-probe-p (988471 bytes)
+[film] 04:54:05 beat1 mess (p)
+[film] 04:54:11 REC start 01a-recents-p
+[film] 04:54:22 REC stop 01a-recents-p (753644 bytes)
+[film] 04:54:24 REC start 01c-roll-p
+[film] 04:54:37 REC stop 01c-roll-p (445479 bytes)
+[film] 04:54:37 beat2 share (p)
+[film] 04:54:46 REC start 02a-share-p
+[film] 04:54:54 tap 'MomoStack' -> 213 754
+[film] 04:55:01 REC stop 02a-share-p (548648 bytes)
+[film] 04:55:01 beat3 fill (p)
+[film] 04:55:07 REC start 03a-fill-p
+[film] 04:55:36 REC stop 03a-fill-p (1654302 bytes)
+[film] 04:55:38 beat4 ocr (p)
+[film] 04:55:55 tap 'Settings' -> 685 1094
+[film] 04:56:00 tap 'Screenshot Vault' -> 247 960
+[film] 04:56:03 REC start 04a-import-p
+[film] 04:56:08 tap 'Choose' -> 607 264
+[film] 04:56:17 tap 'Show roots' -> 72 112
+[film] 04:56:23 tap 'Android SDK built' -> 336 490
+[film] 04:56:29 tap 'Pictures' -> 193 1104
+[film] 04:56:33 MISS tap 'Screenshots'
+[film] 04:56:38 MISS tap 'Screenshot_2026'
+[film] 04:56:49 REC stop 04a-import-p (984157 bytes)
+[film] 04:56:50 OCR IMPORT UNKNOWN: not on the vault screen after the picker
+[film] 04:56:50 beat5 search (p)
+[film] 04:56:55 MISS tap 'Settings'
+[film] 04:56:59 MISS tap 'Screenshot Vault'
+[film] 04:57:03 MISS tap 'Screenshot Vault'
+[film] 04:57:06 REC start 05a-search-p
+[film] 04:57:09 MISS tap 'Search text inside screenshots'
+[film] 04:57:19 MISS tap 'crema'
+[film] 04:57:27 REC stop 05a-search-p (113973 bytes)
+[film] 04:57:32 beat6 offline (p)
+[film] 04:57:37 REC start 06a-offline-p
+[film] 04:57:47 tap 'Settings' -> 685 1094
+[film] 04:57:53 tap 'Screenshot Vault' -> 247 960
+[film] 04:57:59 tap 'Search text inside screenshots' -> 384 416
+[film] 04:58:14 tap 'crema' -> 384 416
+[film] 04:58:23 REC stop 06a-offline-p (2328712 bytes)
+[film] 04:58:29 done: 8 clips, 32 screenshots
