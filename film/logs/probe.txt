@@ -1,0 +1,8 @@
+display: Physical size: 1080x1920
+density: Physical density: 420
+sdk: 30
+chrome: 0
+browser pkgs:
+package:com.android.webview
+package:org.chromium.webview_shell
+launcher: 
