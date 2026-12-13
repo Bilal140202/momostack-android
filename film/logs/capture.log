@@ -1,52 +1,53 @@
 Performing Streamed Install
 Success
-[film] 05:04:44 probe: 768x1280
-[film] 05:05:31 fps probe (p)
-[film] 05:05:36 REC start 00-fps-probe-p
-[film] 05:05:57 REC stop 00-fps-probe-p (772016 bytes)
-[film] 05:05:57 beat1 mess (p)
-[film] 05:06:04 REC start 01a-recents-p
-[film] 05:06:16 REC stop 01a-recents-p (594581 bytes)
-[film] 05:06:17 REC start 01c-roll-p
-[film] 05:06:31 REC stop 01c-roll-p (292691 bytes)
-[film] 05:06:31 beat2 share (p)
-[film] 05:06:39 REC start 02a-share-p
-[film] 05:06:49 tap 'MomoStack' -> 213 754
-[film] 05:06:56 REC stop 02a-share-p (1043924 bytes)
-[film] 05:06:57 beat3 fill (p)
-[film] 05:07:02 REC start 03a-fill-p
-[film] 05:07:31 REC stop 03a-fill-p (1361185 bytes)
-[film] 05:07:34 beat4 ocr (p)
-[film] 05:07:47 media insert failed
-[film] 05:07:58 tap 'Screenshot Vault' -> 247 960
-[film] 05:08:04 REC start 04a-import-p
-[film] 05:08:19 MISS tap 'Share'
-[film] 05:08:19 path A: no Share action after long-press
-[film] 05:08:22 REC stop 04a-import-p (321315 bytes)
-[film] 05:08:32 tap 'Screenshot Vault' -> 283 98
-[film] 05:08:38 path A did not import; trying the app picker
-[film] 05:08:38 REC start 04f-import-b-p
-[film] 05:08:43 tap 'Choose' -> 607 264
-[film] 05:08:51 MISS tap 'momo_ocr'
-[film] 05:08:53 tap 'Show roots' -> 72 112
-[film] 05:09:04 tap 'Pictures' -> 193 1104
-[film] 05:09:10 MISS tap 'Screenshots'
-[film] 05:09:19 MISS tap 'Screenshot_2026'
-[film] 05:09:30 REC stop 04f-import-b-p (911478 bytes)
-[film] 05:09:39 MISS tap 'Screenshot Vault'
-[film] 05:09:48 OCR IMPORT FAILED on both paths
-[film] 05:09:52 beat5 search (p)
-[film] 05:09:57 tap 'Settings' -> 122 136
-[film] 05:10:02 tap 'Screenshot Vault' -> 247 960
-[film] 05:10:05 REC start 05a-search-p
-[film] 05:10:10 tap 'Search text inside screenshots' -> 384 416
-[film] 05:10:27 tap 'crema' -> 384 416
-[film] 05:10:35 REC stop 05a-search-p (859768 bytes)
-[film] 05:10:41 beat6 offline (p)
-[film] 05:10:45 REC start 06a-offline-p
-[film] 05:10:58 tap 'Settings' -> 685 1094
-[film] 05:11:04 tap 'Screenshot Vault' -> 247 960
-[film] 05:11:11 tap 'Search text inside screenshots' -> 384 416
-[film] 05:11:28 tap 'crema' -> 384 416
-[film] 05:11:37 REC stop 06a-offline-p (1852361 bytes)
-[film] 05:11:44 done: 9 clips, 39 screenshots
+[film] 05:18:14 probe: 768x1280
+[film] 05:19:01 fps probe (p)
+[film] 05:19:06 REC start 00-fps-probe-p
+[film] 05:19:28 REC stop 00-fps-probe-p (827082 bytes)
+[film] 05:19:28 beat1 mess (p)
+[film] 05:19:36 REC start 01a-recents-p
+[film] 05:19:47 REC stop 01a-recents-p (670795 bytes)
+[film] 05:19:49 REC start 01c-roll-p
+[film] 05:20:02 REC stop 01c-roll-p (247406 bytes)
+[film] 05:20:03 beat2 share (p)
+[film] 05:20:11 REC start 02a-share-p
+[film] 05:20:21 tap 'MomoStack' -> 213 754
+[film] 05:20:29 REC stop 02a-share-p (866194 bytes)
+[film] 05:20:29 beat3 fill (p)
+[film] 05:20:35 REC start 03a-fill-p
+[film] 05:21:04 REC stop 03a-fill-p (1309965 bytes)
+[film] 05:21:07 beat4 ocr (p)
+[film] 05:21:18 media insert failed
+[film] 05:21:31 tap 'Screenshot Vault' -> 247 960
+[film] 05:21:37 REC start 04a-import-p
+[film] 05:21:48 long-press 250 549
+[film] 05:21:54 MISS tap 'Share'
+[film] 05:21:54 path A: no Share action after long-press
+[film] 05:21:57 REC stop 04a-import-p (364261 bytes)
+[film] 05:22:09 tap 'Screenshot Vault' -> 283 98
+[film] 05:22:14 path A did not import; trying the app picker
+[film] 05:22:14 REC start 04f-import-b-p
+[film] 05:22:20 tap 'Choose' -> 607 264
+[film] 05:22:28 MISS tap 'momo_ocr'
+[film] 05:22:30 tap 'Show roots' -> 72 112
+[film] 05:22:41 tap 'Pictures'+-90 -> 193 1014
+[film] 05:22:47 MISS tap 'Screenshots' (offset)
+[film] 05:22:56 MISS tap 'Screenshot_2026'
+[film] 05:23:08 REC stop 04f-import-b-p (822628 bytes)
+[film] 05:23:17 MISS tap 'Screenshot Vault'
+[film] 05:23:26 OCR IMPORT FAILED on both paths
+[film] 05:23:29 beat5 search (p)
+[film] 05:23:35 tap 'Settings' -> 122 136
+[film] 05:23:41 tap 'Screenshot Vault' -> 247 960
+[film] 05:23:44 REC start 05a-search-p
+[film] 05:23:49 tap 'Search text inside screenshots' -> 384 416
+[film] 05:24:08 tap 'crema' -> 384 416
+[film] 05:24:17 REC stop 05a-search-p (910760 bytes)
+[film] 05:24:23 beat6 offline (p)
+[film] 05:24:27 REC start 06a-offline-p
+[film] 05:24:40 tap 'Settings' -> 685 1094
+[film] 05:24:47 tap 'Screenshot Vault' -> 247 960
+[film] 05:24:54 tap 'Search text inside screenshots' -> 384 416
+[film] 05:25:12 tap 'crema' -> 384 416
+[film] 05:25:22 REC stop 06a-offline-p (1926032 bytes)
+[film] 05:25:29 done: 9 clips, 39 screenshots
