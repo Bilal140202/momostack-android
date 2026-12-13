@@ -77,6 +77,22 @@ tap_text() {
   log "tap '$1' -> $xy"
 }
 
+tap_text_dy() {
+  local want="$1" dy="$2" xy x y
+  xy="$(find_xy "$want")"
+  if [ -z "$xy" ]; then log "MISS tap '$want' (offset)"; return 1; fi
+  x="${xy% *}"; y="${xy#* }"
+  adb shell input tap "$x" $((y + dy))
+  log "tap '$want'+${dy} -> $x $((y + dy))"
+}
+
+# a real long press: DOWN, hold on the device, UP - all in one device shell
+long_press() {
+  local x="$1" y="$2"
+  adb shell "input motionevent DOWN $x $y; sleep 1.2; input motionevent UP $x $y" >/dev/null 2>&1
+  log "long-press $x $y"
+}
+
 wait_text() {
   local i
   for i in $(seq 1 24); do
@@ -303,7 +319,14 @@ beat4_ocr() {
   sleep 4
   shot "04b-folder-$s"
   uidump "04b-folder-$s"
-  adb shell input swipe $((W / 4)) $((H * 29 / 100)) $((W / 4)) $((H * 29 / 100)) 900 >/dev/null 2>&1
+  # the tile's label sits under the thumbnail, so press above it
+  local tx ty
+  tx="$(find_xy "Screenshot_2026")"
+  if [ -n "$tx" ]; then
+    long_press "${tx% *}" "$((${tx#* } - 140))"
+  else
+    long_press $((W / 4)) $((H * 29 / 100))
+  fi
   sleep 2.5
   shot "04c-selected-$s"
   uidump "04c-selected-$s"
@@ -355,18 +378,18 @@ beat4_ocr() {
     sleep 2.5
     shot "04g-root-$s"
     uidump "04g-root-$s"
-    if ! tap_text "Pictures"; then
+    if ! tap_text_dy "Pictures" -90; then
       adb shell input swipe "$CX" $((H * 7 / 10)) "$CX" $((H * 45 / 100)) 300 >/dev/null 2>&1
       sleep 1
-      tap_text "Pictures" >/dev/null 2>&1
+      tap_text_dy "Pictures" -90 >/dev/null 2>&1
     fi
     sleep 2.5
     shot "04h-pictures-$s"
     uidump "04h-pictures-$s"
-    if ! tap_text "Screenshots"; then
+    if ! tap_text_dy "Screenshots" -90; then
       adb shell input swipe "$CX" $((H * 7 / 10)) "$CX" $((H * 45 / 100)) 300 >/dev/null 2>&1
       sleep 1
-      tap_text "Screenshots" >/dev/null 2>&1
+      tap_text_dy "Screenshots" -90 >/dev/null 2>&1
     fi
     sleep 2.5
     shot "04i-folder-$s"
