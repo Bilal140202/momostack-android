@@ -68,6 +68,23 @@ for tag in re.finditer(r'<node[^>]*>', doc):
 PY
 }
 
+type_slow() {
+  # one character per adb call: real typing rhythm, and the screen actually
+  # changes between frames so the encoder has something to record.
+  local i=0 ch
+  while [ $i -lt ${#1} ]; do
+    ch=$(printf '%s' "$1" | cut -c$((i+1)))
+    adb shell input text "$ch" >/dev/null 2>&1
+    sleep 0.18
+    i=$((i + 1))
+  done
+}
+
+hide_keyboard() {
+  adb shell input keyevent 4 >/dev/null 2>&1
+  sleep 1.5
+}
+
 tap_text() {
   local xy
   xy="$(find_xy "$1")"
@@ -312,9 +329,12 @@ beat4_ocr() {
   fi
   log "OCR BEAT OK: vault has the imported screenshot"
   rec_start "04a-vault-$s"
-  sleep 2
-  # open the item so the extracted text is on screen
-  adb shell input tap "$CX" $((H * 37 / 100)) >/dev/null 2>&1
+  sleep 2.2
+  # open the item so the extracted text is on screen. The first card sits at
+  # y=512..749 on a 1280-tall screen; 37% of the height landed in the search bar.
+  if ! tap_text "Shared from another app"; then
+    adb shell input tap "$CX" $((H * 49 / 100)) >/dev/null 2>&1
+  fi
   sleep 5
   rec_stop "04a-vault-$s"
   shot "04b-ocr-text-$s"
@@ -341,14 +361,16 @@ beat5_search() {
     adb shell input tap "$CX" $((H * 29 / 100)) >/dev/null 2>&1
   fi
   sleep 1.5
-  adb shell input text "$OCR_WORD"
-  sleep 4
+  type_slow "$OCR_WORD"
+  sleep 1.5
+  # the keyboard covers the results; the keyboard sliding away is the reveal
+  hide_keyboard
+  sleep 2
   shot "05b-results-$s"
   uidump "05b-results-$s"
-  if ! tap_text "$OCR_WORD"; then
-    adb shell input tap "$CX" $((H * 32 / 100)) >/dev/null 2>&1
-  fi
-  sleep 5
+  if grep -qi "No screenshots saved yet" "$SHOTS/05b-results-$s.xml"; then log "SEARCH FAILED: no results on screen"; fi
+  adb shell input tap "$CX" $((H * 49 / 100)) >/dev/null 2>&1
+  sleep 4
   rec_stop "05a-search-$s"
   shot "05c-hit-$s"
   uidump "05c-hit-$s"
@@ -379,14 +401,14 @@ beat6_offline() {
     adb shell input tap "$CX" $((H * 29 / 100)) >/dev/null 2>&1
   fi
   sleep 1.5
-  adb shell input text "$OCR_WORD"
-  sleep 4
+  type_slow "$OCR_WORD"
+  sleep 1.5
+  hide_keyboard
+  sleep 2
   shot "06c-offline-results-$s"
   uidump "06c-offline-results-$s"
-  if ! tap_text "$OCR_WORD"; then
-    adb shell input tap "$CX" $((H * 32 / 100)) >/dev/null 2>&1
-  fi
-  sleep 5
+  adb shell input tap "$CX" $((H * 49 / 100)) >/dev/null 2>&1
+  sleep 4
   shot "06d-offline-hit-$s"
   rec_stop "06a-offline-$s"
   uidump "06d-offline-hit-$s"
