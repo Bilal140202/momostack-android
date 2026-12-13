@@ -1,9 +1,10 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuite name="com.momostack.app.ScreenshotImportTest" tests="1" failures="0" errors="0" skipped="0" time="1.325" timestamp="2026-12-13T05:35:05" hostname="localhost">
+<testsuite name="com.momostack.app.ScreenshotImportTest" tests="2" failures="0" errors="0" skipped="0" time="2.318" timestamp="2026-12-13T05:49:25" hostname="localhost">
   <properties>
     <property name="device" value="emulator-5554 - 11" />
     <property name="flavor" value="" />
     <property name="project" value=":app" />
   </properties>
-  <testcase name="importFromFileProviderUri_extractsText_andIsSearchable" classname="com.momostack.app.ScreenshotImportTest" time="0.331" />
+  <testcase name="importFromFileProviderUri_extractsText_andIsSearchable" classname="com.momostack.app.ScreenshotImportTest" time="0.303" />
+  <testcase name="shareIntentToCaptureActivity_addsToVault" classname="com.momostack.app.ScreenshotImportTest" time="0.779" />
 </testsuite>
