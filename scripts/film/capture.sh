@@ -266,6 +266,27 @@ beat3_fill() {
   uidump "03b-after-$s"
 }
 
+# ---------------------------------------------------------------- helpers for the vault
+vault_open() {
+  open_home
+  tap_text "Settings" >/dev/null 2>&1
+  sleep 2.5
+  if ! tap_text "Screenshot Vault"; then
+    adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 300 >/dev/null 2>&1
+    sleep 1
+    tap_text "Screenshot Vault" >/dev/null 2>&1
+  fi
+  sleep 3.5
+}
+
+vault_has_item() {
+  # "Screenshot Vault" alone is not proof: the Settings list has a row with that
+  # label. Require the vault screen's own search box and no empty-state text.
+  grep -qi "No screenshots saved yet" "$SHOTS/$1.xml" 2>/dev/null && return 1
+  grep -qi "Search text inside screenshots" "$SHOTS/$1.xml" 2>/dev/null && return 0
+  return 1
+}
+
 # ---------------------------------------------------------------- beat 4: the vault and its text
 # The screenshot is imported before this runs, by the instrumented test that
 # proves the import works (same ACTION_SEND entry point, same OCR path). So the
