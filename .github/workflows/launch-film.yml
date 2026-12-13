@@ -58,7 +58,7 @@ jobs:
           profile: Nexus 4
           # The film needs real motion: leave window, transition and animator scales at 1x.
           disable-animations: false
-          emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none -netdelay none -netspeed full -no-snapshot
+          emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none -netdelay none -netspeed full -no-snapshot -cores 4
           script: |
             mkdir -p /tmp/filmwork/clips /tmp/filmwork/shots /tmp/filmwork/logs
             cp app/build/outputs/apk/debug/app-debug.apk /tmp/filmwork/momostack-debug.apk

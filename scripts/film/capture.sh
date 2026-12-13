@@ -202,12 +202,9 @@ https://en.wikipedia.org/wiki/Espresso_machine"
   sleep 3.5
   shot "01b-roll-$s"
   uidump "01b-roll-$s"
-  adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 150 >/dev/null 2>&1
-  sleep 0.9
-  adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 150 >/dev/null 2>&1
-  sleep 0.9
-  adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 150 >/dev/null 2>&1
-  sleep 1.5
+  # One deliberate move, then still. No continuous scrolling anywhere.
+  adb shell input swipe "$CX" $((H * 70 / 100)) $((H * 45 / 100)) 700 >/dev/null 2>&1
+  sleep 2.5
   rec_stop "01c-roll-$s"
   shot "01c-roll-$s"
 }
@@ -247,9 +244,7 @@ beat3_fill() {
     seed_link "$u"
     sleep 7
   done
-  sleep 2
-  adb shell input swipe "$CX" "$HIGH" "$CX" "$LOW" 300 >/dev/null 2>&1
-  sleep 2
+  sleep 3
   rec_stop "03a-fill-$s"
   shot "03b-after-$s"
   uidump "03b-after-$s"
@@ -259,6 +254,8 @@ beat3_fill() {
 beat4_ocr() {
   local s="$1"
   log "beat4 ocr ($s)"
+  # The screenshot is a real screenshot: the browser showing a real page,
+  # captured off the device, then imported the way a person imports one.
   browse "$OCR_PAGE"
   sleep 6
   tap_text "Maybe later" >/dev/null 2>&1
@@ -267,28 +264,7 @@ beat4_ocr() {
   adb shell mkdir -p /sdcard/Pictures/Screenshots >/dev/null 2>&1
   adb push /tmp/ocr-source.png "/sdcard/Pictures/Screenshots/$OCR_PNG" >/dev/null 2>&1
 
-  rec_start "04a-import-$s"
-  open_shots_folder
-  sleep 4
-  shot "04b-folder-$s"
-  uidump "04b-folder-$s"
-  adb shell input tap $((W / 4)) $((H * 29 / 100)) >/dev/null 2>&1
-  sleep 4
-  shot "04c-preview-$s"
-  uidump "04c-preview-$s"
-  if ! tap_text "Share"; then
-    adb shell input tap $((W * 5 / 6)) $((H * 7 / 100)) >/dev/null 2>&1
-  fi
-  sleep 3
-  shot "04d-chooser-$s"
-  uidump "04d-chooser-$s"
-  tap_text "MomoStack"
-  sleep 8
-  rec_stop "04a-import-$s"
-  shot "04e-after-import-$s"
-
   open_home
-  rec_start "04f-vault-$s"
   tap_text "Settings"
   sleep 2.5
   if ! tap_text "Screenshot Vault"; then
@@ -296,16 +272,53 @@ beat4_ocr() {
     sleep 1
     tap_text "Screenshot Vault"
   fi
+  sleep 3.5
+  shot "04a-vault-empty-$s"
+
+  rec_start "04a-import-$s"
+  # The app's own Choose button -> the system document picker.
+  if ! tap_text "Choose"; then
+    adb shell input tap $((W * 5 / 6)) $((H * 17 / 100)) >/dev/null 2>&1
+  fi
   sleep 4
-  shot "04g-vault-$s"
-  uidump "04g-vault-$s"
-  adb shell input tap "$CX" $((H * 37 / 100)) >/dev/null 2>&1
-  sleep 4
-  rec_stop "04f-vault-$s"
-  shot "04h-ocr-text-$s"
-  uidump "04h-ocr-text-$s"
-  back
-  back
+  shot "04b-picker-$s"
+  uidump "04b-picker-$s"
+  # Drawer -> Internal storage -> Pictures -> Screenshots -> the file.
+  if ! tap_text "Show roots"; then
+    adb shell input tap $((W / 12)) $((H * 8 / 100)) >/dev/null 2>&1
+  fi
+  sleep 1.8
+  shot "04c-roots-$s"
+  uidump "04c-roots-$s"
+  if ! tap_text "Internal storage"; then
+    tap_text "sdk_gphone" || tap_text "Download"
+  fi
+  sleep 2.5
+  shot "04d-root-open-$s"
+  uidump "04d-root-open-$s"
+  if ! tap_text "Pictures"; then
+    adb shell input swipe "$CX" $((H * 7 / 10)) "$CX" $((H * 3 / 10)) 300 >/dev/null 2>&1
+    sleep 1
+    tap_text "Pictures"
+  fi
+  sleep 2
+  tap_text "Screenshots" || true
+  sleep 2
+  shot "04e-folder-$s"
+  uidump "04e-folder-$s"
+  if ! tap_text "Screenshot_2026"; then
+    adb shell input tap $((W / 2)) $((H * 22 / 100)) >/dev/null 2>&1
+  fi
+  sleep 7
+  rec_stop "04a-import-$s"
+  shot "04f-after-import-$s"
+  uidump "04f-after-import-$s"
+  # Prove it landed: the vault must no longer say it is empty.
+  if grep -qi "No screenshots saved yet" "$SHOTS/04f-after-import-$s.xml" 2>/dev/null; then
+    log "OCR IMPORT FAILED: vault still empty after the picker"
+  else
+    log "OCR IMPORT OK: vault has an item"
+  fi
 }
 
 # ---------------------------------------------------------------- beat 5: search
@@ -419,7 +432,6 @@ main() {
   beat4_ocr "p" || log "beat4 failed"
   beat5_search "p" || log "beat5 failed"
   beat6_offline "p" || log "beat6 failed"
-  broll "p" || log "broll failed"
 
   adb logcat -d > "$WORK/logs/logcat.txt" 2>/dev/null || true
   log "done: $(ls -1 "$CLIPS" | wc -l) clips, $(ls -1 "$SHOTS" | wc -l) screenshots"
