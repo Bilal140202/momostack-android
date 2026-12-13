@@ -1,67 +1,45 @@
 Performing Streamed Install
 Success
-[film] 03:52:27 probe
-[film] 03:52:51 beat1 mess (p)
-[film] 03:52:56 REC start 01a-tabs-p
-[film] 03:53:00 MISS tap 'tab'
-[film] 03:53:11 REC stop 01a-tabs-p (1885998 bytes)
-[film] 03:53:25 REC start 01c-roll-p
-[film] 03:53:38 REC stop 01c-roll-p (1379981 bytes)
-[film] 03:53:41 beat2 share (p)
-[film] 03:53:48 REC start 02a-share-p
-[film] 03:53:53 MISS tap 'More options'
-[film] 03:53:57 MISS tap 'Share'
-[film] 03:54:51 chrome menu share did not surface the chooser; using the system chooser directly
-[film] 03:54:58 tap 'MomoStack' -> 281 1227
-[film] 03:55:05 REC stop 02a-share-p (2360423 bytes)
-[film] 03:55:07 beat3 fill (p)
-[film] 03:55:14 REC start 03a-fill-p
-[film] 03:55:43 REC stop 03a-fill-p (1852438 bytes)
-[film] 03:55:46 beat4 ocr (p)
-[film] 03:55:55 REC start 04a-image-share-p
-[film] 03:56:03 tap 'MomoStack' -> 281 1167
-[film] 03:56:11 REC stop 04a-image-share-p (449938 bytes)
-[film] 03:56:16 REC start 04d-vault-p
-[film] 03:56:23 tap 'Settings' -> 963 1676
-[film] 03:56:34 tap 'Screenshot Vault' -> 324 759
-[film] 03:56:51 REC stop 04d-vault-p (1630911 bytes)
-[film] 03:56:54 beat5 search (p)
-[film] 03:56:59 REC start 05a-search-p
-[film] 03:57:05 tap 'Search' -> 105 548
-[film] 03:57:23 tap 'crema' -> 540 547
-[film] 03:57:30 REC stop 05a-search-p (1016965 bytes)
-[film] 03:57:35 beat6 offline (p)
-[film] 03:57:39 REC start 06a-offline-p
-[film] 03:57:55 tap 'Search' -> 105 316
-[film] 03:58:17 tap 'crema' -> 540 315
-[film] 03:58:29 REC stop 06a-offline-p (2102723 bytes)
-[film] 03:58:38 beat2 share (l)
-[film] 03:58:45 REC start 02a-share-l
-[film] 03:58:48 MISS tap 'More options'
-[film] 03:58:52 MISS tap 'Share'
-[film] 03:59:45 chrome menu share did not surface the chooser; using the system chooser directly
-[film] 03:59:52 tap 'MomoStack' -> 611 555
-[film] 03:59:59 REC stop 02a-share-l (2156769 bytes)
-[film] 04:00:01 beat3 fill (l)
-[film] 04:00:07 REC start 03a-fill-l
-[film] 04:00:36 REC stop 03a-fill-l (1152622 bytes)
-[film] 04:00:39 beat4 ocr (l)
-[film] 04:00:47 REC start 04a-image-share-l
-[film] 04:00:56 tap 'MomoStack' -> 611 495
-[film] 04:01:04 REC stop 04a-image-share-l (393270 bytes)
-[film] 04:01:09 REC start 04d-vault-l
-[film] 04:01:15 tap 'Settings' -> 1606 962
-[film] 04:01:24 MISS tap 'Screenshot Vault'
-[film] 04:01:31 MISS tap 'Screenshot Vault'
-[film] 04:01:48 REC stop 04d-vault-l (1025619 bytes)
-[film] 04:01:49 beat5 search (l)
-[film] 04:01:54 REC start 05a-search-l
-[film] 04:01:57 MISS tap 'Search'
-[film] 04:02:06 MISS tap 'crema'
-[film] 04:02:14 REC stop 05a-search-l (146227 bytes)
-[film] 04:02:17 beat6 offline (l)
-[film] 04:02:21 REC start 06a-offline-l
-[film] 04:02:36 tap 'Search' -> 105 316
-[film] 04:02:54 tap 'crema' -> 897 254
-[film] 04:03:04 REC stop 06a-offline-l (1439095 bytes)
-[film] 04:03:13 done: 14 clips, 60 screenshots
+[film] 04:28:12 probe: 768x1280
+[film] 04:29:00 fps probe (p)
+[film] 04:29:05 REC start 00-fps-probe-p
+[film] 04:29:31 REC stop 00-fps-probe-p (947885 bytes)
+[film] 04:29:31 beat1 mess (p)
+[film] 04:29:38 REC start 01a-recents-p
+[film] 04:29:50 REC stop 01a-recents-p (616793 bytes)
+[film] 04:29:51 REC start 01c-roll-p
+[film] 04:30:07 REC stop 01c-roll-p (299081 bytes)
+[film] 04:30:07 beat2 share (p)
+[film] 04:30:16 REC start 02a-share-p
+[film] 04:30:27 tap 'MomoStack' -> 213 754
+[film] 04:30:35 REC stop 02a-share-p (1056997 bytes)
+[film] 04:30:35 beat3 fill (p)
+[film] 04:30:41 REC start 03a-fill-p
+[film] 04:31:14 REC stop 03a-fill-p (1664553 bytes)
+[film] 04:31:18 beat4 ocr (p)
+[film] 04:31:29 REC start 04a-import-p
+[film] 04:31:45 MISS tap 'Share'
+[film] 04:31:52 MISS tap 'MomoStack'
+[film] 04:32:03 REC stop 04a-import-p (648462 bytes)
+[film] 04:32:07 REC start 04f-vault-p
+[film] 04:32:15 tap 'Settings' -> 685 1094
+[film] 04:32:23 tap 'Screenshot Vault' -> 247 960
+[film] 04:32:41 REC stop 04f-vault-p (1348534 bytes)
+[film] 04:32:47 beat5 search (p)
+[film] 04:32:54 tap 'Settings' -> 685 1094
+[film] 04:33:00 tap 'Screenshot Vault' -> 247 960
+[film] 04:33:03 REC start 05a-search-p
+[film] 04:33:09 tap 'Search text inside screenshots' -> 384 416
+[film] 04:33:28 tap 'crema' -> 384 416
+[film] 04:33:36 REC stop 05a-search-p (1054987 bytes)
+[film] 04:33:43 beat6 offline (p)
+[film] 04:33:47 REC start 06a-offline-p
+[film] 04:34:03 tap 'Settings' -> 685 1094
+[film] 04:34:10 tap 'Screenshot Vault' -> 247 960
+[film] 04:34:19 tap 'Search text inside screenshots' -> 384 416
+[film] 04:34:39 tap 'crema' -> 384 416
+[film] 04:34:49 REC stop 06a-offline-p (2291917 bytes)
+[film] 04:34:58 broll (p)
+[film] 04:35:03 REC start 07a-vault-scroll-p
+[film] 04:35:19 REC stop 07a-vault-scroll-p (927325 bytes)
+[film] 04:35:20 done: 10 clips, 32 screenshots

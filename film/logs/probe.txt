@@ -1,8 +1,6 @@
-display: Physical size: 1080x1920
-density: Physical density: 420
+display: 768x1280
+density: Physical density: 320
 sdk: 30
 chrome: 0
-browser pkgs:
-package:com.android.webview
-package:org.chromium.webview_shell
-launcher: 
+ui mode: Night mode: no
+refresh: fps=60.000004 fps=60.000004 fps=60.000004 
