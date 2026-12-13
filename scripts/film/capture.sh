@@ -290,8 +290,9 @@ beat4_ocr() {
   sleep 1.8
   shot "04c-roots-$s"
   uidump "04c-roots-$s"
-  if ! tap_text "Internal storage"; then
-    tap_text "sdk_gphone" || tap_text "Download"
+  # The internal-storage root is labelled with the device name on this image.
+  if ! tap_text "Android SDK built"; then
+    tap_text "Internal storage" || tap_text "sdk_gphone" || tap_text "Downloads"
   fi
   sleep 2.5
   shot "04d-root-open-$s"
@@ -316,8 +317,10 @@ beat4_ocr() {
   # Prove it landed: the vault must no longer say it is empty.
   if grep -qi "No screenshots saved yet" "$SHOTS/04f-after-import-$s.xml" 2>/dev/null; then
     log "OCR IMPORT FAILED: vault still empty after the picker"
+  elif grep -qi "Screenshot Vault" "$SHOTS/04f-after-import-$s.xml" 2>/dev/null; then
+    log "OCR IMPORT OK: vault shows an item"
   else
-    log "OCR IMPORT OK: vault has an item"
+    log "OCR IMPORT UNKNOWN: not on the vault screen after the picker"
   fi
 }
 
