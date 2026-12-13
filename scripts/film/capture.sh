@@ -277,6 +277,12 @@ beat4_ocr() {
   vault_open
   shot "04a-vault-$s"
   uidump "04a-vault-$s"
+  # the vault screen can take a moment to draw; check three times before calling it
+  local tries=0
+  while [ $tries -lt 3 ] && ! vault_has_item "04a-vault-$s"; do
+    tries=$((tries + 1)); sleep 2
+    shot "04a-vault-$s"; uidump "04a-vault-$s"
+  done
   if ! vault_has_item "04a-vault-$s"; then
     log "OCR BEAT FAILED: vault is empty, the seeding test did not land"
     back
@@ -387,7 +393,13 @@ broll() {
 main() {
   adb wait-for-device
   sleep 3
-  adb install -r "$WORK/momostack-debug.apk" 2>&1 | tail -2
+  # Only install if the app is missing. A reinstall here would run after the
+  # seeding test and is the step that has been wiping the vault we just filled.
+  if adb shell pm list packages | grep -q "$PKG"; then
+    log "app already installed; leaving its data alone"
+  else
+    adb install -r "$WORK/momostack-debug.apk" 2>&1 | tail -2
+  fi
   probe
 
   for u in "https://github.com/hamza140202/link-vault" \

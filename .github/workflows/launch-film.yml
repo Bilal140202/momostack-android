@@ -72,7 +72,10 @@ jobs:
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am instrument -w -e class com.momostack.app.ScreenshotImportTest \
-              com.momostack.app.debug.test/androidx.test.runner.AndroidJUnitRunner | tail -30 || echo "seeding test failed"
+              com.momostack.app.debug.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee /tmp/instr.txt || true
+            echo "----- instrumentation output -----"; cat /tmp/instr.txt
+            adb shell run-as com.momostack.app.debug ls -l files/screenshots 2>&1 | head -5
+            adb shell run-as com.momostack.app.debug ls -l databases 2>&1 | head -5
             adb shell content query --uri content://com.momostack.app.debug.fileprovider 2>/dev/null | head -2 || true
             bash scripts/film/capture.sh 2>&1 | tee /tmp/filmwork/logs/capture.log
 
