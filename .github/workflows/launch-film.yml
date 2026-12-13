@@ -65,8 +65,15 @@ jobs:
             # Seed the Screenshot Vault through the app's real import entry point,
             # then record the result. This is the instrumented test that proves the
             # import works, run here so the film shows a populated vault.
-            gradle connectedDebugAndroidTest --stacktrace || echo "seeding test failed"
-            adb shell pm list packages | grep momostack || true
+            # Build the test APK but do NOT use connectedAndroidTest: it uninstalls the
+            # app afterwards, which wipes the very vault we are seeding. Install both
+            # APKs and run the instrumentation directly so the data survives.
+            gradle assembleDebugAndroidTest --stacktrace
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -e class com.momostack.app.ScreenshotImportTest \
+              com.momostack.app.debug.test/androidx.test.runner.AndroidJUnitRunner | tail -30 || echo "seeding test failed"
+            adb shell content query --uri content://com.momostack.app.debug.fileprovider 2>/dev/null | head -2 || true
             bash scripts/film/capture.sh 2>&1 | tee /tmp/filmwork/logs/capture.log
 
       - name: Collect clips onto the branch

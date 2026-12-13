@@ -277,7 +277,7 @@ beat4_ocr() {
   vault_open
   shot "04a-vault-$s"
   uidump "04a-vault-$s"
-  if grep -qi "No screenshots saved yet" "$SHOTS/04a-vault-$s.xml" 2>/dev/null; then
+  if ! vault_has_item "04a-vault-$s"; then
     log "OCR BEAT FAILED: vault is empty, the seeding test did not land"
     back
     back
