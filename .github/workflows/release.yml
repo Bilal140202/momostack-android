@@ -82,6 +82,15 @@ jobs:
             echo "::warning::the release APK is unsigned because no signing key is configured; skipping the signature check"
           fi
 
+      - name: Refuse to publish an unsigned release
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          if ! "$BT/apksigner" verify "$APK" 2>/dev/null; then
+            echo "::error::This build is unsigned, so it will not be published as a release. Signed releases are cut in the maintainer's signing repository; see SIGNING.md."
+            exit 1
+          fi
+
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
