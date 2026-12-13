@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and below (android:fullBackupContent). Everything not listed here is left
+     out of the backup, which is why there are no exclude rules: an exclude for a path that
+     is not included is a lint error, and the include list already says what matters. -->
+<full-backup-content>
+    <include domain="database" path="." />
+    <include domain="sharedpref" path="." />
+    <include domain="file" path="screenshots/" />
+</full-backup-content>

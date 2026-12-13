@@ -1,0 +1,24 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/app/build
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+*.ap_
+output-metadata.json
+build-output/
+output-*/
+
+# Signing material never belongs in the repo
+keystore.properties
+keystore/*.keystore
+keystore/*.jks
+*.jks
+*.keystore
+.kotlin/

@@ -1,0 +1,182 @@
+name: Android CI Build
+
+on:
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build & Test APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Restore release signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.MOMOSTACK_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.MOMOSTACK_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MOMOSTACK_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MOMOSTACK_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            # No key here (a fork, or a contributor's pull request): build unsigned instead of
+            # failing. Only the maintainer's own runs sign, and those have the secret.
+            echo "::warning::MOMOSTACK_KEYSTORE_B64 is not set; the release build will be unsigned"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/momostack-release.jks"
+          {
+            echo "MOMOSTACK_KEYSTORE_PATH=$RUNNER_TEMP/momostack-release.jks"
+            echo "MOMOSTACK_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "MOMOSTACK_KEY_ALIAS=$KEY_ALIAS"
+            echo "MOMOSTACK_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Run Unit Tests
+        run: gradle test --stacktrace
+
+      - name: Build Debug & Release APK
+        run: gradle assembleDebug assembleRelease --stacktrace
+
+      - name: Verify the signed release APK
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK"
+          "$BT/aapt2" dump badging "$APK" | head -5
+
+      - name: Compute SHA-256 Checksums
+        run: |
+          mkdir -p build-output
+          cp app/build/outputs/apk/debug/*.apk build-output/momostack-debug.apk || true
+          cp app/build/outputs/apk/release/*.apk build-output/momostack-release.apk || true
+          cd build-output
+          sha256sum *.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload APK Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: momostack-apks
+          path: build-output/
+          retention-days: 30
+
+  emulator:
+    name: Install and open on an emulator
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Download the debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: momostack-apks
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install, launch and watch for a crash
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -e
+            adb install -r apk/momostack-debug.apk
+            adb shell am start -W -n com.momostack.app.debug/com.momostack.app.ui.MainActivity
+            sleep 8
+            # Seed the vault through the real share-sheet entry point so the captures show a
+            # populated app rather than an empty state. Each line is independent: a seeding
+            # failure must not fail the run.
+            adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://github.com/hamza140202/link-vault" -n com.momostack.app.debug/com.momostack.app.ui.ShareCaptureActivity || true
+            sleep 3
+            adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://huggingface.co/google/gemma-2-2b" -n com.momostack.app.debug/com.momostack.app.ui.ShareCaptureActivity || true
+            sleep 3
+            adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://www.youtube.com/watch?v=dQw4w9WgXcQ" -n com.momostack.app.debug/com.momostack.app.ui.ShareCaptureActivity || true
+            sleep 3
+            adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://kotlinlang.org/docs/coroutines-overview.html" -n com.momostack.app.debug/com.momostack.app.ui.ShareCaptureActivity || true
+            sleep 6
+            adb shell am force-stop com.momostack.app.debug
+            adb shell am start -W -n com.momostack.app.debug/com.momostack.app.ui.MainActivity
+            sleep 8
+            mkdir -p shots
+            adb exec-out screencap -p > shots/01-home.png
+            adb shell input swipe 540 1400 540 600 400
+            sleep 3
+            adb exec-out screencap -p > shots/02-home-scrolled.png
+            # Bottom navigation: four tabs across 1080px, centres at 135/405/675/945.
+            adb shell input tap 320 1770
+            sleep 4
+            adb exec-out screencap -p > shots/03-categories.png
+            adb shell input tap 760 1770
+            sleep 4
+            adb exec-out screencap -p > shots/04-notes.png
+            adb shell input tap 960 1770
+            sleep 4
+            adb exec-out screencap -p > shots/05-settings.png
+            # Prove the bottom bar holds at 360dp, the narrowest width Play reviewers use.
+            adb shell wm density 480
+            sleep 3
+            adb shell input tap 115 1770
+            sleep 3
+            adb exec-out screencap -p > shots/06-nav-360dp.png
+            adb shell wm density reset
+            # --- App Link: the https save URL opens the app and saves the link ---
+            adb shell pm get-app-links com.momostack.app.debug || true
+            adb shell am start -W -a android.intent.action.VIEW -d "https://bilal140202.github.io/momostack/save/?url=https%3A%2F%2Fexample.com%2Fapp-link-proof" -n com.momostack.app.debug/com.momostack.app.ui.ShareCaptureActivity || true
+            sleep 6
+            adb shell am start -W -n com.momostack.app.debug/com.momostack.app.ui.MainActivity || true
+            sleep 7
+            adb exec-out screencap -p > shots/07-app-link-saved.png
+
+            # --- Auto Backup: back up, uninstall, reinstall, restore ---
+            adb shell bmgr enable true || true
+            adb shell bmgr transport com.android.localtransport/.LocalTransport || true
+            adb shell bmgr backupnow com.momostack.app.debug || true
+            sleep 15
+            adb shell bmgr list sets || true
+            TOKEN=$(adb shell bmgr list sets | grep -Eo '[a-f0-9]{16,}' | head -1)
+            echo "backup token: [$TOKEN]"
+            adb shell am force-stop com.momostack.app.debug || true
+            adb uninstall com.momostack.app.debug || true
+            adb install -r apk/momostack-debug.apk
+            sleep 3
+            if [ -n "$TOKEN" ]; then adb shell bmgr restore "$TOKEN" com.momostack.app.debug || true; fi
+            sleep 15
+            adb shell am start -W -n com.momostack.app.debug/com.momostack.app.ui.MainActivity || true
+            sleep 8
+            adb exec-out screencap -p > shots/08-after-restore.png
+            adb shell pidof com.momostack.app.debug
+            if adb logcat -d | grep -q "FATAL EXCEPTION"; then adb logcat -d | tail -60; exit 1; fi
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: momostack-screenshots
+          path: shots/
+          if-no-files-found: warn

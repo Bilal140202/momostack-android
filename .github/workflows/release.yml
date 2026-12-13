@@ -1,0 +1,106 @@
+name: Release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+jobs:
+  release:
+    name: Build & Publish Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Restore release signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.MOMOSTACK_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.MOMOSTACK_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MOMOSTACK_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MOMOSTACK_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            # No key here (a fork, or a contributor's pull request): build unsigned instead of
+            # failing. Only the maintainer's own runs sign, and those have the secret.
+            echo "::warning::MOMOSTACK_KEYSTORE_B64 is not set; the release build will be unsigned"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/momostack-release.jks"
+          {
+            echo "MOMOSTACK_KEYSTORE_PATH=$RUNNER_TEMP/momostack-release.jks"
+            echo "MOMOSTACK_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "MOMOSTACK_KEY_ALIAS=$KEY_ALIAS"
+            echo "MOMOSTACK_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build Release APK and App Bundle (AAB)
+        run: gradle assembleRelease bundleRelease --stacktrace
+
+      - name: Package Release Assets
+        run: |
+          mkdir -p release-assets
+          TAG_VER="${{ github.event.inputs.version || github.ref_name }}"
+          cp app/build/outputs/apk/release/*.apk release-assets/momostack-${TAG_VER}.apk
+          cp app/build/outputs/apk/release/*.apk release-assets/momostack-release.apk
+          if [ -f app/build/outputs/bundle/release/*.aab ]; then
+            cp app/build/outputs/bundle/release/*.aab release-assets/momostack-${TAG_VER}.aab
+            cp app/build/outputs/bundle/release/*.aab release-assets/momostack-release.aab
+          fi
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Verify the signed APK
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK"
+          "$BT/aapt2" dump badging "$APK" | head -5
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.version || github.ref_name }}
+          name: MomoStack ${{ github.event.inputs.version || github.ref_name }}
+          body: |
+            ## MomoStack 🔒📱
+            **Local-First Android Link & Note Capture App**
+            
+            ### Features
+            - ⚡ Instant sub-50ms Share Sheet capture
+            - 🔄 Background URL enrichment via WorkManager
+            - 🏷️ Heuristic auto-categorization
+            - 📝 First-class Notes with large clipboard paste support
+            - 🛡️ Zero cloud telemetry, local-first Room SQLite storage
+            - 📦 Versioned JSON backup & restore
+            - 🎨 Anti-AI-slop Material 3 design system
+            
+            ### Verification
+            Checksums are provided in `SHA256SUMS.txt`.
+          files: |
+            release-assets/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+

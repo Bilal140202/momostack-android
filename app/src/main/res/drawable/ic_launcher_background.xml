@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Sunset gradient background -->
+    <path
+        android:pathData="M0,0h512v512h-512z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="512"
+                android:endY="512"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FFFF6B8B" />
+                <item android:offset="0.5" android:color="#FFFF8E53" />
+                <item android:offset="1.0" android:color="#FFFFAE33" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Soft glow rings -->
+    <path
+        android:fillColor="#1FFFFFFF"
+        android:pathData="M256,100a175,175 0 1,0 0.1,0z" />
+    <path
+        android:fillColor="#14FFFFFF"
+        android:pathData="M256,130a145,145 0 1,0 0.1,0z" />
+    <!-- Soft baseline shadow -->
+    <path
+        android:fillColor="#40C2410C"
+        android:pathData="M121,430a135,24 0 1,0 270,0a135,24 0 1,0 -270,0" />
+</vector>
