@@ -161,20 +161,31 @@ class ShareCaptureActivity : ComponentActivity() {
     private fun handleImageShare(imageUri: android.net.Uri) {
         lifecycleScope.launch {
             Toast.makeText(applicationContext, "📸 Saving to Screenshot Vault...", Toast.LENGTH_SHORT).show()
-            withContext(Dispatchers.IO) {
+            val saved = withContext(Dispatchers.IO) {
                 try {
                     val db = com.momostack.app.feature.screenshotvault.data.ScreenshotVaultDatabase.getDatabase(applicationContext)
                     val repo = com.momostack.app.feature.screenshotvault.data.ScreenshotVaultRepository(applicationContext, db.screenshotDao())
-                    val saved = repo.importScreenshotFromUri(imageUri)
-
-                    val notificationId = (saved.id % 10000).toInt() + 1000
-                    showScreenshotCompletionNotification(notificationId, saved.extractedText)
+                    repo.importScreenshotFromUri(imageUri)
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    android.util.Log.e("ShareCapture", "screenshot import failed for $imageUri", e)
+                    null
                 }
             }
 
-            Toast.makeText(applicationContext, "✨ Screenshot & text saved to Vault!", Toast.LENGTH_SHORT).show()
+            if (saved != null) {
+                val notificationId = (saved.id % 10000).toInt() + 1000
+                showScreenshotCompletionNotification(notificationId, saved.extractedText)
+                Toast.makeText(applicationContext, "✨ Screenshot & text saved to Vault!", Toast.LENGTH_SHORT).show()
+            } else {
+                // A share that produces nothing is the worst failure mode there is: the user
+                // retries, blames themselves, and never learns the app could not read the image.
+                // Say so in one plain sentence instead of reporting a save that did not happen.
+                Toast.makeText(
+                    applicationContext,
+                    "Couldn't read that image, so nothing was saved. Try sharing it again from Photos or Files.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
             finishAndRemoveTask()
         }
     }

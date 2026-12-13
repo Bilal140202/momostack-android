@@ -3,12 +3,14 @@ package com.momostack.app
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.content.Intent
 import android.graphics.Paint
 import androidx.core.content.FileProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.momostack.app.feature.screenshotvault.data.ScreenshotVaultDatabase
 import com.momostack.app.feature.screenshotvault.data.ScreenshotVaultRepository
+import com.momostack.app.ui.ShareCaptureActivity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -113,5 +115,49 @@ class ScreenshotImportTest {
     private fun writeReport(ctx: android.content.Context) {
         val dir = ctx.getExternalFilesDir(null) ?: ctx.filesDir
         File(dir, "import_test.txt").writeText(report.toString())
+    }
+
+    /**
+     * The entry point the capture uses: a plain ACTION_SEND of an image, aimed at
+     * the app's share activity, carrying a content URI it can read. If this passes,
+     * a capture run can seed and import a screenshot without the system picker.
+     */
+    @Test
+    fun shareIntentToCaptureActivity_addsToVault() = runBlocking {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = ScreenshotVaultDatabase.getDatabase(ctx)
+        val dao = db.screenshotDao()
+        val before = dao.getScreenshotCount()
+
+        val dir = File(ctx.filesDir, "screenshots").apply { mkdirs() }
+        val png = File(dir, "share_test_${System.currentTimeMillis()}.png")
+        drawTextPng(png, listOf("Shared from another app", "crema again 77821"))
+        val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", png)
+
+        val intent = Intent(ctx, ShareCaptureActivity::class.java).apply {
+            action = Intent.ACTION_SEND
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        ctx.startActivity(intent)
+
+        var after = before
+        var waited = 0
+        while (after <= before && waited < 20000) {
+            Thread.sleep(250)
+            waited += 250
+            after = dao.getScreenshotCount()
+        }
+        println("SHARE_INTENT before=$before after=$after waited=${waited}ms")
+        assertEquals("the shared image reached the vault", before + 1, after)
+
+        val newest = dao.getAllScreenshotsList().firstOrNull()
+        assertTrue("the newest vault item has OCR text", newest != null && newest.extractedText.isNotBlank())
+        assertTrue(
+            "the text came out of the shared image, got: '${newest?.extractedText}'",
+            newest!!.extractedText.lowercase().contains("crema")
+        )
+        writeReport(ctx)
     }
 }

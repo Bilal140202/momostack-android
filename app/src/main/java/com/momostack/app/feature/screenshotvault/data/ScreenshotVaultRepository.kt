@@ -33,7 +33,9 @@ class ScreenshotVaultRepository(
         val filename = "screenshot_${System.currentTimeMillis()}_${(1000..9999).random()}.png"
         val destFile = File(screenshotsDir, filename)
 
-        context.contentResolver.openInputStream(uri)?.use { inputStream ->
+        val input = context.contentResolver.openInputStream(uri)
+            ?: throw java.io.IOException("could not open $uri for reading")
+        input.use { inputStream ->
             FileOutputStream(destFile).use { outputStream ->
                 inputStream.copyTo(outputStream)
             }
