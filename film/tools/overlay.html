@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{
+    --ink:#F4F4F6;
+    --dim:#8E8E9A;
+    --accent:#FF7A59;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{background:transparent}
+  body{
+    width:var(--w);height:var(--h);
+    font-family:"Liberation Sans","DejaVu Sans",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+  #stage{position:relative;width:var(--w);height:var(--h)}
+
+  /* ---------- beat caption, lower third ---------- */
+  .cap{
+    position:absolute;left:0;right:0;
+    bottom:calc(var(--h) * 0.215);
+    text-align:center;
+    opacity:var(--cap-op,0);
+    transform:translateY(calc(var(--cap-dy,0) * 1px));
+  }
+  .cap .row{display:block;line-height:1}
+  .cap .label{
+    display:inline-block;
+    font-size:calc(var(--w) * 0.026);
+    letter-spacing:calc(var(--w) * 0.006);
+    text-transform:uppercase;
+    color:var(--dim);
+    padding:calc(var(--w)*0.012) calc(var(--w)*0.022);
+    border:1px solid rgba(255,255,255,0.14);
+    border-radius:999px;
+    background:rgba(10,10,14,0.55);
+    backdrop-filter:blur(2px);
+  }
+  .cap .line{
+    display:inline-block;
+    margin-top:calc(var(--w)*0.020);
+    font-size:calc(var(--w) * 0.049);
+    font-weight:700;
+    color:var(--ink);
+    letter-spacing:-0.01em;
+    padding:calc(var(--w)*0.012) calc(var(--w)*0.026);
+    border-radius:calc(var(--w)*0.012);
+    background:rgba(9,9,13,0.74);
+    box-shadow:0 6px 30px rgba(0,0,0,0.35);
+  }
+
+  /* ---------- OCR callout ---------- */
+  .callout{
+    position:absolute;
+    left:var(--cx);top:var(--cy);
+    width:var(--cw);height:var(--ch);
+    border:calc(var(--w)*0.004) solid var(--accent);
+    border-radius:calc(var(--w)*0.012);
+    box-shadow:0 0 0 calc(var(--w)*0.0015) rgba(0,0,0,0.35), 0 0 calc(var(--w)*0.05) rgba(255,122,89,0.35);
+    opacity:var(--callout-op,0);
+  }
+  .callout .tag{
+    position:absolute;left:0;top:calc(var(--w) * -0.055);
+    font-size:calc(var(--w)*0.024);
+    letter-spacing:calc(var(--w)*0.004);
+    text-transform:uppercase;
+    color:#0D0D12;
+    background:var(--accent);
+    padding:calc(var(--w)*0.006) calc(var(--w)*0.014);
+    border-radius:calc(var(--w)*0.006);
+    font-weight:700;
+    white-space:nowrap;
+  }
+
+  /* ---------- end card ---------- */
+  .end{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:calc(var(--w)*0.045);
+    background:#0D0D12;
+    opacity:var(--end-op,1);
+  }
+  .end img{
+    width:calc(var(--w)*0.28);
+    height:auto;
+    border-radius:calc(var(--w)*0.062);
+    transform:scale(var(--end-scale,1));
+  }
+  .end .name{
+    font-size:calc(var(--w)*0.086);
+    font-weight:700;
+    color:var(--ink);
+    letter-spacing:-0.02em;
+  }
+  .end .tagline{
+    font-size:calc(var(--w)*0.038);
+    color:var(--dim);
+    letter-spacing:0.01em;
+  }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const W = +(q.get('w') || 1080), H = +(q.get('h') || 1920);
+  document.documentElement.style.setProperty('--w', W + 'px');
+  document.documentElement.style.setProperty('--h', H + 'px');
+  const stage = document.getElementById('stage');
+  const kind = q.get('kind') || 'caption';
+
+  if (kind === 'caption') {
+    const op = +(q.get('op') ?? 1);
+    const dy = +(q.get('dy') ?? 0);
+    const label = q.get('label') || '';
+    const line = q.get('line') || '';
+    stage.style.setProperty('--cap-op', op);
+    stage.style.setProperty('--cap-dy', dy);
+    stage.innerHTML = `<div class="cap">
+        ${label ? `<div class="row"><span class="label">${label}</span></div>` : ''}
+        ${line ? `<div class="row"><span class="line">${line}</span></div>` : ''}
+      </div>`;
+  }
+
+  if (kind === 'callout') {
+    // cx,cy,cw,ch are fractions of the frame
+    const f = (n, d) => (+(q.get(n) ?? d));
+    stage.style.setProperty('--cx', (f('cx',0.1) * W) + 'px');
+    stage.style.setProperty('--cy', (f('cy',0.3) * H) + 'px');
+    stage.style.setProperty('--cw', (f('cw',0.6) * W) + 'px');
+    stage.style.setProperty('--ch', (f('ch',0.2) * H) + 'px');
+    stage.style.setProperty('--callout-op', +(q.get('op') ?? 1));
+    stage.innerHTML = `<div class="callout"><div class="tag">${q.get('tag') || ''}</div></div>`;
+  }
+
+  if (kind === 'end') {
+    const scale = +(q.get('scale') ?? 1);
+    const op = +(q.get('op') ?? 1);
+    stage.style.setProperty('--end-scale', scale);
+    stage.style.setProperty('--end-op', op);
+    stage.innerHTML = `<div class="end">
+        <img src="${q.get('icon') || 'file:///tmp/film/overlay/icon.png'}">
+        <div class="name">${q.get('name') || 'MomoStack'}</div>
+        <div class="tagline">${q.get('tagline') || 'Everything stays on your phone.'}</div>
+      </div>`;
+  }
+  document.title = 'ready';
+</script>
+</body>
+</html>
