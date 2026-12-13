@@ -55,15 +55,14 @@ jobs:
           api-level: 30
           target: default
           arch: x86_64
-          profile: pixel_2
+          profile: Nexus 4
           # The film needs real motion: leave window, transition and animator scales at 1x.
           disable-animations: false
-          emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none -netdelay none -netspeed full
+          emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none -netdelay none -netspeed full -no-snapshot
           script: |
             mkdir -p /tmp/filmwork/clips /tmp/filmwork/shots /tmp/filmwork/logs
             cp app/build/outputs/apk/debug/app-debug.apk /tmp/filmwork/momostack-debug.apk
             bash scripts/film/capture.sh 2>&1 | tee /tmp/filmwork/logs/capture.log
-            echo "capture script exit: ${PIPESTATUS[0]}"
 
       - name: Collect clips onto the branch
         if: always()
@@ -79,6 +78,9 @@ jobs:
           du -sh film
           git add -f film
           git commit -m "film: capture run ${GITHUB_RUN_NUMBER}" || echo "nothing new to commit"
+          # The branch may have moved while the emulator was recording; rebase before pushing.
+          git fetch origin film-capture
+          git rebase origin/film-capture || git rebase --abort
           git push origin HEAD:film-capture || echo "push failed"
 
       - name: Keep the clips as an artifact too
