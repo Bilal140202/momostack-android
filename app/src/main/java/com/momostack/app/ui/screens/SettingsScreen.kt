@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Label
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -60,6 +61,7 @@ import com.momostack.app.ui.screens.settings.BackupSubscreen
 import com.momostack.app.ui.screens.settings.CareSubscreen
 import com.momostack.app.ui.screens.settings.CategoriesSettingsSubscreen
 import com.momostack.app.ui.screens.settings.HelpSubscreen
+import com.momostack.app.ui.screens.settings.InsightsSubscreen
 import com.momostack.app.ui.screens.settings.LibrarySubscreen
 import com.momostack.app.ui.screens.settings.NotesSettingsSubscreen
 import com.momostack.app.ui.screens.settings.PrivacySubscreen
@@ -126,6 +128,11 @@ fun SettingsScreen(
             modifier = modifier
         )
         SettingsSubscreen.HELP -> HelpSubscreen(
+            onBack = { activeSubscreen = SettingsSubscreen.MAIN },
+            modifier = modifier
+        )
+        SettingsSubscreen.INSIGHTS -> InsightsSubscreen(
+            viewModel = viewModel,
             onBack = { activeSubscreen = SettingsSubscreen.MAIN },
             modifier = modifier
         )
@@ -262,6 +269,7 @@ fun MainSettingsView(
             SettingsItemModel("Categories & Folders", "Organize into folders and tags", Icons.Outlined.Label, SettingsSubscreen.CATEGORIES),
             SettingsItemModel("Notes", "Writing companion and smart paste", Icons.Outlined.Description, SettingsSubscreen.NOTES),
             SettingsItemModel("Screenshot Vault", "Auto-save screenshots & extract text (Labs)", Icons.Outlined.PhotoLibrary, SettingsSubscreen.SCREENSHOT_VAULT),
+            SettingsItemModel("Vault Insights", "What you keep: sites, vaults, duplicates", Icons.Outlined.Insights, SettingsSubscreen.INSIGHTS),
             SettingsItemModel("Backup & Restore", "Save a copy of your stuff safely", Icons.Outlined.CloudUpload, SettingsSubscreen.BACKUP),
             SettingsItemModel("Privacy & Safety", "Your data stays on your phone", Icons.Outlined.Shield, SettingsSubscreen.PRIVACY),
             SettingsItemModel("Care & Maintenance", "Refresh previews and tidy up", Icons.Outlined.Science, SettingsSubscreen.ADVANCED)

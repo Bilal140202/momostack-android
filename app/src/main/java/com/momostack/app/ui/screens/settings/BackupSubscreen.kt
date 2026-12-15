@@ -52,8 +52,10 @@ fun BackupSubscreen(
     var isBackingUp by remember { mutableStateOf(false) }
     var lastBackupResult by remember { mutableStateOf<BackupCreationResult?>(null) }
     var isRestoring by remember { mutableStateOf(false) }
+    var isImportingBookmarks by remember { mutableStateOf(false) }
 
     var showSuccessDialog by remember { mutableStateOf(false) }
+    var successDialogTitle by remember { mutableStateOf("Restore Completed") }
     var successDialogMessage by remember { mutableStateOf("") }
 
     var showErrorDialog by remember { mutableStateOf(false) }
@@ -84,6 +86,7 @@ fun BackupSubscreen(
                             }
                             append("!\n\nAll your data is immediately available.")
                         }
+                        successDialogTitle = "Restore Completed"
                         successDialogMessage = details
                         showSuccessDialog = true
                     }
@@ -91,6 +94,38 @@ fun BackupSubscreen(
                         errorDialogMessage = result.message
                         showErrorDialog = true
                     }
+                }
+            }
+        }
+    }
+
+    // System File Picker for browser bookmark import (Netscape HTML export)
+    val importBookmarksLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            coroutineScope.launch {
+                isImportingBookmarks = true
+                val result = viewModel.importBookmarksFromUri(context, uri)
+                isImportingBookmarks = false
+                result.onSuccess { res ->
+                    successDialogTitle = "Bookmarks Imported"
+                    successDialogMessage = buildString {
+                        append("Imported ${res.imported} bookmark${if (res.imported == 1) "" else "s"} into your vault.")
+                        if (res.skippedDuplicates > 0) {
+                            append("\n\n${res.skippedDuplicates} were already saved and were skipped, not duplicated.")
+                        }
+                        if (res.skippedNonHttp > 0) {
+                            append("\n\n${res.skippedNonHttp} browser-internal entries (such as chrome:// pages) were skipped.")
+                        }
+                        if (res.truncated) {
+                            append("\n\nThe file held more than 2,000 bookmarks, so only the first 2,000 were considered.")
+                        }
+                    }
+                    showSuccessDialog = true
+                }.onFailure { err ->
+                    errorDialogMessage = err.localizedMessage ?: "Failed to import bookmarks"
+                    showErrorDialog = true
                 }
             }
         }
@@ -317,6 +352,73 @@ fun BackupSubscreen(
             }
         }
 
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Card 3: Import Browser Bookmarks
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.FileDownload,
+                        contentDescription = null,
+                        tint = IndigoPrimary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Import Browser Bookmarks",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Bring years of bookmarks with you. Export bookmarks from Chrome, Firefox or Edge as an HTML file, then pick it here: folders become vaults and tags, tracking parameters are stripped, and anything already saved is skipped instead of duplicated. Up to 2,000 bookmarks per import, all on this phone.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Slate500
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Button(
+                    onClick = {
+                        importBookmarksLauncher.launch(
+                            arrayOf(
+                                "text/html",
+                                "application/octet-stream",
+                                "text/plain",
+                                "*/*"
+                            )
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !isImportingBookmarks,
+                    colors = ButtonDefaults.buttonColors(containerColor = IndigoPrimary),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    if (isImportingBookmarks) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Importing Bookmarks...")
+                    } else {
+                        Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("🔖 Select Bookmarks HTML File")
+                    }
+                }
+            }
+        }
+
         Spacer(modifier = Modifier.height(20.dp))
 
         // Advanced / Manual Section Toggle
@@ -381,7 +483,7 @@ fun BackupSubscreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("🎉", fontSize = 24.sp)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Restore Completed")
+                        Text(successDialogTitle)
                     }
                 },
                 text = {
@@ -452,6 +554,7 @@ fun BackupSubscreen(
                                 when (res) {
                                     is RestoreResult.Success -> {
                                         showManualRestoreDialog = false
+                                        successDialogTitle = "Restore Completed"
                                         successDialogMessage = "Restored ${res.restoredItemsCount} links/notes and ${res.restoredCategoriesCount} categories!"
                                         showSuccessDialog = true
                                     }

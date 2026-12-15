@@ -66,6 +66,7 @@ import com.momostack.app.classifier.AutoClassifier
 import com.momostack.app.data.model.LinkItem
 import com.momostack.app.data.model.ProcessingStatus
 import com.momostack.app.ui.components.MomoMascotView
+import com.momostack.app.ui.components.OnboardingDialog
 import com.momostack.app.ui.screens.AddLinkDialog
 import com.momostack.app.ui.screens.CategoriesScreen
 import com.momostack.app.ui.screens.DetailScreen
@@ -276,6 +277,11 @@ fun MainAppScaffold(
     var showQuickAddChoice by remember { mutableStateOf(false) }
     var showAddLinkDialog by remember { mutableStateOf(false) }
     var showCreateNoteDialog by remember { mutableStateOf(false) }
+    // First launch only: a short tour so the vault's depth (share capture,
+    // screenshot OCR, offline PDFs) is visible before the empty home screen.
+    var showOnboarding by remember {
+        mutableStateOf(!LinkVaultApp.instance.userPreferences.hasSeenOnboarding())
+    }
     val context = LocalContext.current
 
     LaunchedEffect(initialReaderItem) {
@@ -346,6 +352,22 @@ fun MainAppScaffold(
                     modifier = Modifier.padding(innerPadding)
                 )
             }
+        }
+
+        // First-run welcome tour
+        if (showOnboarding) {
+            OnboardingDialog(
+                onDismiss = {
+                    LinkVaultApp.instance.userPreferences.setOnboardingSeen(true)
+                    showOnboarding = false
+                },
+                onSaveFirstLink = {
+                    LinkVaultApp.instance.userPreferences.setOnboardingSeen(true)
+                    showOnboarding = false
+                    selectedTab = MainTab.HOME
+                    showAddLinkDialog = true
+                }
+            )
         }
 
         // Quick Add Choice Dialog

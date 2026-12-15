@@ -26,6 +26,13 @@ same code under other terms as well.
 - Write notes beside the links and screenshots they belong to, and export a note as `.txt`,
   `.md`, `.doc` or `.html`.
 - Archive a page as an offline PDF.
+- Import a browser bookmark export (the HTML file Chrome, Firefox and Edge produce):
+  folders become vaults and tags, tracking parameters are stripped, and anything
+  already saved is skipped instead of duplicated.
+- Vault Insights shows what you actually keep — links, notes, screenshots, offline
+  PDFs, most-saved sites and duplicate addresses — computed on the phone.
+- A short welcome tour on first launch explains share capture, screenshot search
+  and offline archiving; it can be replayed from Settings > Help & FAQs.
 - Everything is stored in local SQLite databases inside the app's private storage. Android's own
   backup can copy them to the user's Google account; a manual export works without one.
 

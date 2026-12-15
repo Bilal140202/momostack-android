@@ -319,4 +319,144 @@ class VaultViewModel(
             repository.removeOfflineArchive(itemId)
         }
     }
+
+    /**
+     * Import a browser bookmark export (Netscape HTML from Chrome/Firefox/Edge).
+     * Bookmarks already in the vault — matched on the tracker-stripped
+     * normalized URL, the same key saveOrMergeItem dedupes on — are skipped,
+     * as are duplicates inside the file itself. Folder names become tags, and
+     * the innermost folder becomes the category unless it is a browser root
+     * folder, in which case the usual auto-classifier decides.
+     */
+    suspend fun importBookmarksFromUri(
+        context: android.content.Context,
+        uri: android.net.Uri
+    ): Result<BookmarkImportResult> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            val html = context.contentResolver.openInputStream(uri)?.use { stream ->
+                // A 2,000-bookmark export is well under this; the cap only
+                // guards against picking some unrelated huge file. Read at
+                // most cap+1 bytes so the guard itself stays cheap.
+                val buffer = java.io.ByteArrayOutputStream()
+                val chunk = ByteArray(64 * 1024)
+                var totalRead = 0
+                while (true) {
+                    val read = stream.read(chunk)
+                    if (read < 0) break
+                    totalRead += read
+                    if (totalRead > MAX_BOOKMARK_FILE_BYTES) break
+                    buffer.write(chunk, 0, read)
+                }
+                val bytes = buffer.toByteArray()
+                if (totalRead > MAX_BOOKMARK_FILE_BYTES) {
+                    return@withContext Result.failure(
+                        IllegalArgumentException("That file is too large to be a bookmark export.")
+                    )
+                }
+                String(bytes, Charsets.UTF_8)
+            } ?: return@withContext Result.failure(
+                IllegalArgumentException("Unable to open the selected file.")
+            )
+
+            val parsed = com.momostack.app.feature.bookmarkimport.BookmarkHtmlParser.parse(html)
+            if (parsed.entries.isEmpty()) {
+                return@withContext Result.failure(
+                    IllegalArgumentException(
+                        "No web bookmarks found in that file. Export bookmarks from " +
+                            "your browser as an HTML file and try again."
+                    )
+                )
+            }
+
+            val existingKeys = repository.getAllItemsList()
+                .filter { it.url.isNotBlank() }
+                .map { it.normalizedUrl?.takeIf { n -> n.isNotBlank() } ?: it.url.trim().lowercase() }
+                .toMutableSet()
+
+            val browserRootFolders = setOf(
+                "bookmarks bar", "bookmarks toolbar", "other bookmarks",
+                "mobile bookmarks", "bookmarks menu", "favorites bar", "favourites bar"
+            )
+            val now = System.currentTimeMillis()
+            var imported = 0
+            var skippedDuplicates = 0
+            val enrichmentIds = mutableListOf<String>()
+
+            for (entry in parsed.entries) {
+                val normalized = com.momostack.app.util.UrlExtractor.normalizeUrl(entry.url)
+                if (!existingKeys.add(normalized)) {
+                    skippedDuplicates++
+                    continue
+                }
+                val domain = com.momostack.app.util.UrlExtractor.extractDomain(normalized)
+                val leafFolder = entry.folderPath.lastOrNull()
+                    ?.takeIf { it.lowercase() !in browserRootFolders }
+                val item = LinkItem(
+                    id = java.util.UUID.randomUUID().toString(),
+                    url = entry.url,
+                    normalizedUrl = normalized,
+                    title = entry.title,
+                    domain = domain,
+                    category = leafFolder
+                        ?: com.momostack.app.classifier.AutoClassifier.classify(domain, entry.title, null),
+                    tags = entry.folderPath.filter { it.lowercase() !in browserRootFolders },
+                    status = com.momostack.app.data.model.ProcessingStatus.PENDING,
+                    createdAt = entry.addedAtMillis ?: now,
+                    updatedAt = now
+                )
+                repository.saveItem(item)
+                imported++
+                // Titles already come from the bookmark file; enrichment only
+                // adds previews/descriptions. Cap the background work so a
+                // 2,000-bookmark import does not queue 2,000 page fetches —
+                // the rest can be refreshed from Care & Maintenance.
+                if (enrichmentIds.size < MAX_IMPORT_ENRICHMENTS) {
+                    enrichmentIds.add(item.id)
+                }
+            }
+
+            enrichmentIds.forEach { id ->
+                com.momostack.app.worker.EnrichmentScheduler.scheduleEnrichment(
+                    LinkVaultApp.instance, id
+                )
+            }
+            refreshStats()
+
+            Result.success(
+                BookmarkImportResult(
+                    imported = imported,
+                    skippedDuplicates = skippedDuplicates,
+                    skippedNonHttp = parsed.skippedNonHttp,
+                    truncated = parsed.truncated
+                )
+            )
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /** Real statistics about the vault, computed on-device. See VaultInsights. */
+    suspend fun loadVaultInsights(context: android.content.Context): com.momostack.app.feature.insights.VaultInsights =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val items = repository.getAllItemsList()
+            val screenshotCount = try {
+                com.momostack.app.feature.screenshotvault.data.ScreenshotVaultDatabase
+                    .getDatabase(context).screenshotDao().getScreenshotCount()
+            } catch (_: Exception) {
+                0
+            }
+            com.momostack.app.feature.insights.VaultInsights.compute(items, screenshotCount)
+        }
+
+    private companion object {
+        const val MAX_BOOKMARK_FILE_BYTES = 16 * 1024 * 1024
+        const val MAX_IMPORT_ENRICHMENTS = 200
+    }
 }
+
+data class BookmarkImportResult(
+    val imported: Int,
+    val skippedDuplicates: Int,
+    val skippedNonHttp: Int,
+    val truncated: Boolean
+)

@@ -43,7 +43,8 @@ enum class SettingsSubscreen {
     ADVANCED,
     ABOUT,
     HELP,
-    SCREENSHOT_VAULT
+    SCREENSHOT_VAULT,
+    INSIGHTS
 }
 
 data class SettingsItemModel(

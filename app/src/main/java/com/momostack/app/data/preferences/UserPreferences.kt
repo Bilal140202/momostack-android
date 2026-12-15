@@ -77,6 +77,15 @@ class UserPreferences(context: Context) {
         prefs.edit().putBoolean(KEY_AUTO_CAPTURE_SCREENSHOTS, enabled).apply()
     }
 
+    /** First-run welcome tour: shown once, then replayable from Help. */
+    fun hasSeenOnboarding(): Boolean {
+        return prefs.getBoolean(KEY_ONBOARDING_SEEN, false)
+    }
+
+    fun setOnboardingSeen(seen: Boolean) {
+        prefs.edit().putBoolean(KEY_ONBOARDING_SEEN, seen).apply()
+    }
+
     companion object {
         private const val KEY_THEME_MODE = "pref_theme_mode"
         private const val KEY_DYNAMIC_COLOR = "pref_dynamic_color"
@@ -86,5 +95,6 @@ class UserPreferences(context: Context) {
         private const val KEY_SHOW_DESCRIPTION = "pref_show_description"
         private const val KEY_SMOOTH_ANIMATIONS = "pref_smooth_animations"
         private const val KEY_AUTO_CAPTURE_SCREENSHOTS = "pref_auto_capture_screenshots"
+        private const val KEY_ONBOARDING_SEEN = "pref_onboarding_seen"
     }
 }
