@@ -26,12 +26,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.momostack.app.BuildConfig
+import com.momostack.app.ui.components.OnboardingDialog
 import com.momostack.app.ui.theme.Slate500
 
 @Composable
@@ -40,6 +45,11 @@ fun HelpSubscreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var showWelcomeTour by remember { mutableStateOf(false) }
+
+    if (showWelcomeTour) {
+        OnboardingDialog(onDismiss = { showWelcomeTour = false })
+    }
 
     Column(
         modifier = modifier
@@ -53,7 +63,9 @@ fun HelpSubscreen(
             Pair("How do I save a link quickly?", "Whenever you're in Chrome, YouTube, Instagram or any app, tap Share and choose MomoStack. It saves quietly in the background without pulling you away."),
             Pair("Where are my links and notes kept?", "Everything is kept safely on your phone. Nothing is ever sent to any cloud server or company."),
             Pair("What happens if I save a link twice?", "MomoStack is smart: it updates with any new notes or details you add, keeping your list clean and duplicate-free."),
-            Pair("How do notes keep their formatting?", "When you paste formatted articles, lists, or headers, MomoStack automatically preserves your bold text, italics, links, and structure.")
+            Pair("How do notes keep their formatting?", "When you paste formatted articles, lists, or headers, MomoStack automatically preserves your bold text, italics, links, and structure."),
+            Pair("Can I bring my browser bookmarks in?", "Yes. In Chrome, Firefox or Edge, export your bookmarks to an HTML file, then open Settings > Backup & Restore > Import Browser Bookmarks and pick that file. Folders become vaults and tags, and anything already saved is skipped instead of duplicated."),
+            Pair("What is Vault Insights?", "Settings > Vault Insights shows real counts from your own vault — links, notes, screenshots, offline PDFs, your most-saved sites and any duplicate addresses — all computed on this phone.")
         )
 
         faqs.forEach { (q, a) ->
@@ -74,6 +86,16 @@ fun HelpSubscreen(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+
+        OutlinedButton(
+            onClick = { showWelcomeTour = true },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(8.dp)
+        ) {
+            Text("Replay the welcome tour")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         OutlinedButton(
             onClick = {
