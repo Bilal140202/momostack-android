@@ -200,6 +200,11 @@ class LinkVaultRepository(
         )
     }
 
+    /** Every item in the vault, archived included. Used by import dedupe and Insights. */
+    suspend fun getAllItemsList(): List<LinkItem> {
+        return linkItemDao.getAllList().map { it.toDomain() }
+    }
+
     suspend fun getStats(): VaultStats {
         return VaultStats(
             totalLinks = linkItemDao.countTotal(),
