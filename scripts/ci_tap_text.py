@@ -4,7 +4,7 @@
 Usage: ci_tap_text.py [--scroll N] [--no-tap] "Exact or partial text"
 Exit 0 when found (and tapped unless --no-tap), 1 otherwise. Callers use || true.
 """
-import re, subprocess, sys, time
+import html, re, subprocess, sys, time
 
 def dump():
     subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/window_dump.xml"],
@@ -15,7 +15,7 @@ def dump():
 
 def find(xml, needle):
     for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-        if needle.lower() in m.group(1).lower():
+        if needle.lower() in html.unescape(m.group(1)).lower():
             x1, y1, x2, y2 = map(int, m.groups()[1:])
             if x2 > x1 and y2 > y1:
                 return (x1 + x2) // 2, (y1 + y2) // 2
