@@ -126,7 +126,7 @@ jobs:
             sleep 8
             # Fresh install: capture the first-run onboarding tour, then dismiss it.
             adb exec-out screencap -p > shots/00-onboarding.png || true
-            python3 scripts/ci_tap_text.py "Explore the vault" || adb shell input tap 540 1450 || true
+            python3 scripts/ci_tap_text.py "Skip" || python3 scripts/ci_tap_text.py "Explore the vault" || adb shell input tap 300 1450 || true
             sleep 3
             # Seed the vault through the real share-sheet entry point so the captures show a
             # populated app rather than an empty state. Each line is independent: a seeding
@@ -135,14 +135,14 @@ jobs:
             sleep 3
             adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://developer.android.com/jetpack/compose" -n com.momostack.app.debug/com.momostack.app.ui.ShareCaptureActivity || true
             sleep 3
-            adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://en.wikipedia.org/wiki/Android_(operating_system)" -n com.momostack.app.debug/com.momostack.app.ui.ShareCaptureActivity || true
+            adb shell 'am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://en.wikipedia.org/wiki/Android_(operating_system)" -n com.momostack.app.debug/com.momostack.app.ui.ShareCaptureActivity' || true
             sleep 3
             adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://github.com/trending" -n com.momostack.app.debug/com.momostack.app.ui.ShareCaptureActivity || true
             sleep 3
             adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://developer.mozilla.org/en-US/docs/Web/JavaScript" -n com.momostack.app.debug/com.momostack.app.ui.ShareCaptureActivity || true
             sleep 3
             # Plain-text share (no URL) becomes a note, so the Notes tab is populated too.
-            adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "Weekend packing list: camera, charger, notebook and snacks for the train" -n com.momostack.app.debug/com.momostack.app.ui.ShareCaptureActivity || true
+            adb shell 'am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "Weekend packing list: camera, charger, notebook and snacks for the train" -n com.momostack.app.debug/com.momostack.app.ui.ShareCaptureActivity' || true
             sleep 12
             adb shell am force-stop com.momostack.app.debug
             adb shell am start -W -n com.momostack.app.debug/com.momostack.app.ui.MainActivity
