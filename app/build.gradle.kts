@@ -16,8 +16,8 @@ android {
         applicationId = "com.momostack.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 29
-        versionName = "1.2.0"
+        versionCode = 30
+        versionName = "1.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
