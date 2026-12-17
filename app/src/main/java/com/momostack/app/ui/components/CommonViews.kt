@@ -572,7 +572,8 @@ fun SearchBarView(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        placeholder = { Text("Search links, notes, domains...", color = Slate400) },
+        placeholder = { Text("Search links, notes, domains...", color = Slate400, maxLines = 1) },
+        singleLine = true,
         leadingIcon = {
             Icon(Icons.Filled.Search, contentDescription = "Search", tint = Slate400)
         },
