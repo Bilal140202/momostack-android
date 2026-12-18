@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.BorderStroke
@@ -151,7 +153,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleShareIntent(intent: Intent?) {
-        if (intent == null || intent.action != Intent.ACTION_SEND) return
+        if (intent == null || (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE)) return
 
         // 1. First extract any shared text or URL
         var sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
@@ -171,31 +173,55 @@ class MainActivity : ComponentActivity() {
         // Check if shared text contains a URL (e.g. Chrome link share)
         val hasUrl = sharedText.isNotBlank() && UrlExtractor.extract(sharedText).url != null
 
-        // 2. Only treat as image share if it's not a URL share
-        val imageUri: android.net.Uri? = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        // 2. Only treat as image share if it's not a URL share (single or multiple)
+        val imageUris: List<android.net.Uri> = when (intent.action) {
+            Intent.ACTION_SEND_MULTIPLE -> {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java) ?: emptyList()
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableArrayListExtra<android.net.Uri>(Intent.EXTRA_STREAM) ?: emptyList()
+                }
+            }
+            else -> {
+                val single: android.net.Uri? = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+                listOfNotNull(single)
+            }
         }
-
-        val isImageShare = !hasUrl && (
+        val isImageShare = !hasUrl && imageUris.isNotEmpty() && (
             intent.type?.startsWith("image/") == true ||
-            (imageUri != null && contentResolver.getType(imageUri)?.startsWith("image/") == true)
+            imageUris.any { contentResolver.getType(it)?.startsWith("image/") == true }
         )
 
-        if (isImageShare && imageUri != null) {
+        if (isImageShare) {
             lifecycleScope.launch {
+                var savedCount = 0
                 withContext(Dispatchers.IO) {
-                    try {
-                        val db = com.momostack.app.feature.screenshotvault.data.ScreenshotVaultDatabase.getDatabase(applicationContext)
-                        val repo = com.momostack.app.feature.screenshotvault.data.ScreenshotVaultRepository(applicationContext, db.screenshotDao())
-                        repo.importScreenshotFromUri(imageUri)
-                    } catch (e: Exception) {
-                        e.printStackTrace()
+                    val db = com.momostack.app.feature.screenshotvault.data.ScreenshotVaultDatabase.getDatabase(applicationContext)
+                    val repo = com.momostack.app.feature.screenshotvault.data.ScreenshotVaultRepository(applicationContext, db.screenshotDao())
+                    for (uri in imageUris) {
+                        try {
+                            repo.importScreenshotFromUri(uri)
+                            savedCount++
+                        } catch (e: Exception) {
+                            android.util.Log.e("MainActivity", "Failed to save shared screenshot $uri", e)
+                        }
                     }
                 }
-                Toast.makeText(applicationContext, "📸 Saved to Screenshot Vault", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    applicationContext,
+                    when {
+                        savedCount == 1 -> "📸 Saved to Screenshot Vault"
+                        savedCount > 1 -> "📸 $savedCount screenshots saved to Vault"
+                        else -> "⚠️ Couldn't save screenshot — please try again"
+                    },
+                    if (savedCount > 0) Toast.LENGTH_SHORT else Toast.LENGTH_LONG
+                ).show()
             }
             return
         }
@@ -284,6 +310,21 @@ fun MainAppScaffold(
         mutableStateOf(!LinkVaultApp.instance.userPreferences.hasSeenOnboarding())
     }
     val context = LocalContext.current
+
+    // Android 13+ drops notifications silently unless POST_NOTIFICATIONS is
+    // granted at runtime; the screenshot copy-text notification needs it.
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* result handled by system; notification code checks areNotificationsEnabled */ }
+    LaunchedEffect(Unit) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.POST_NOTIFICATIONS
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     LaunchedEffect(initialReaderItem) {
         if (initialReaderItem != null) {
