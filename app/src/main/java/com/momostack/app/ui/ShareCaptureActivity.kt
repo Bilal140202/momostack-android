@@ -2,6 +2,7 @@ package com.momostack.app.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
@@ -17,6 +18,8 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 class ShareCaptureActivity : ComponentActivity() {
+
+    companion object { private const val TAG = "ShareCapture" }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         overridePendingTransition(0, 0)
@@ -35,7 +38,7 @@ class ShareCaptureActivity : ComponentActivity() {
     }
 
     private fun handleIncomingShareIntent(intent: Intent?) {
-        if (intent == null || (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_VIEW)) {
+        if (intent == null || (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE && intent.action != Intent.ACTION_VIEW)) {
             finish()
             return
         }
@@ -74,21 +77,41 @@ class ShareCaptureActivity : ComponentActivity() {
         // Check if shared text contains a URL (e.g. Chrome or browser link share)
         val hasUrl = sharedText.isNotBlank() && UrlExtractor.extract(sharedText).url != null
 
-        // 2. Check for image share only when not a URL share
-        val imageUri: android.net.Uri? = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        // 2. Check for image share only when not a URL share (single or multiple)
+        val imageUris: List<android.net.Uri> = when (intent.action) {
+            Intent.ACTION_SEND_MULTIPLE -> {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java) ?: emptyList()
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableArrayListExtra<android.net.Uri>(Intent.EXTRA_STREAM) ?: emptyList()
+                }
+            }
+            else -> {
+                val single: android.net.Uri? = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+                listOfNotNull(single)
+            }
+        }.ifEmpty {
+            val cd = intent.clipData
+            if (cd != null) (0 until cd.itemCount).mapNotNull { cd.getItemAt(it).uri } else emptyList()
         }
-
-        val isImageShare = !hasUrl && (
+        val isImageShare = !hasUrl && imageUris.isNotEmpty() && (
             intent.type?.startsWith("image/") == true ||
-            (imageUri != null && contentResolver.getType(imageUri)?.startsWith("image/") == true)
+            imageUris.any { contentResolver.getType(it)?.startsWith("image/") == true }
         )
-
-        if (isImageShare && imageUri != null) {
-            handleImageShare(imageUri)
+        if (isImageShare) {
+            handleImageShare(imageUris)
+            return
+        }
+        if (intent.type?.startsWith("image/") == true && imageUris.isEmpty()) {
+            Log.w(TAG, "Image share received with no readable image URI")
+            Toast.makeText(this, "⚠️ Couldn't read that image — try sharing again", Toast.LENGTH_LONG).show()
+            finish()
             return
         }
 
@@ -158,23 +181,32 @@ class ShareCaptureActivity : ComponentActivity() {
         }
     }
 
-    private fun handleImageShare(imageUri: android.net.Uri) {
+    private fun handleImageShare(imageUris: List<android.net.Uri>) {
         lifecycleScope.launch {
             Toast.makeText(applicationContext, "📸 Saving to Screenshot Vault...", Toast.LENGTH_SHORT).show()
+            var savedCount = 0
+            var lastText = ""
+            var lastId = 0L
             withContext(Dispatchers.IO) {
-                try {
-                    val db = com.momostack.app.feature.screenshotvault.data.ScreenshotVaultDatabase.getDatabase(applicationContext)
-                    val repo = com.momostack.app.feature.screenshotvault.data.ScreenshotVaultRepository(applicationContext, db.screenshotDao())
-                    val saved = repo.importScreenshotFromUri(imageUri)
-
-                    val notificationId = (saved.id % 10000).toInt() + 1000
-                    showScreenshotCompletionNotification(notificationId, saved.extractedText)
-                } catch (e: Exception) {
-                    e.printStackTrace()
+                val db = com.momostack.app.feature.screenshotvault.data.ScreenshotVaultDatabase.getDatabase(applicationContext)
+                val repo = com.momostack.app.feature.screenshotvault.data.ScreenshotVaultRepository(applicationContext, db.screenshotDao())
+                for (uri in imageUris) {
+                    try {
+                        val saved = repo.importScreenshotFromUri(uri)
+                        savedCount++; lastText = saved.extractedText; lastId = saved.id
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to save shared screenshot $uri", e)
+                    }
                 }
             }
-
-            Toast.makeText(applicationContext, "✨ Screenshot & text saved to Vault!", Toast.LENGTH_SHORT).show()
+            if (savedCount > 0) {
+                showScreenshotCompletionNotification((lastId % 10000).toInt() + 1000, lastText)
+                Toast.makeText(applicationContext,
+                    if (savedCount == 1) "✨ Screenshot & text saved to Vault!" else "✨ $savedCount screenshots saved to Vault!",
+                    Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(applicationContext, "⚠️ Couldn't save screenshot — please try again", Toast.LENGTH_LONG).show()
+            }
             finishAndRemoveTask()
         }
     }
@@ -221,6 +253,10 @@ class ShareCaptureActivity : ComponentActivity() {
         }
 
         val manager = getSystemService(android.app.NotificationManager::class.java)
-        manager?.notify(notificationId, builder.build())
+        if (manager == null || !manager.areNotificationsEnabled()) {
+            Log.w(TAG, "Notifications disabled; screenshot saved but copy-text notification not shown")
+            return
+        }
+        manager.notify(notificationId, builder.build())
     }
 }
