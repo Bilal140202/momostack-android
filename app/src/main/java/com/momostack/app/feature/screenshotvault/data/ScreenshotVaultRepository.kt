@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 
 class ScreenshotVaultRepository(
     private val context: Context,
@@ -33,10 +34,16 @@ class ScreenshotVaultRepository(
         val filename = "screenshot_${System.currentTimeMillis()}_${(1000..9999).random()}.png"
         val destFile = File(screenshotsDir, filename)
 
-        context.contentResolver.openInputStream(uri)?.use { inputStream ->
-            FileOutputStream(destFile).use { outputStream ->
-                inputStream.copyTo(outputStream)
+        val inputStream = context.contentResolver.openInputStream(uri)
+            ?: throw IOException("Could not open shared image: $uri")
+        val bytesCopied = inputStream.use { input ->
+            FileOutputStream(destFile).use { output ->
+                input.copyTo(output)
             }
+        }
+        if (bytesCopied <= 0L || !destFile.exists() || destFile.length() <= 0L) {
+            destFile.delete()
+            throw IOException("Shared image was empty: $uri")
         }
 
         val extractedText = ScreenshotOcrProcessor.extractTextFromFile(destFile)
