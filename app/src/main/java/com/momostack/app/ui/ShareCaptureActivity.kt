@@ -69,6 +69,53 @@ class ShareCaptureActivity : ComponentActivity() {
         if (clipData != null && clipData.itemCount > 0) {
             val item = clipData.getItemAt(0)
             if (sharedText.isBlank()) {
+                sharedText = item.text?.toString() ?: ""
+            }
+            htmlContent = item.htmlText
+        }
+
+        // Check if shared text contains a URL (e.g. Chrome or browser link share)
+        val hasUrl = sharedText.isNotBlank() && UrlExtractor.extract(sharedText).url != null
+
+        // 2. Check for image share only when not a URL share (single or multiple)
+        val imageUris: List<android.net.Uri> = when (intent.action) {
+            Intent.ACTION_SEND_MULTIPLE -> {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java) ?: emptyList()
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableArrayListExtra<android.net.Uri>(Intent.EXTRA_STREAM) ?: emptyList()
+                }
+            }
+            else -> {
+                val single: android.net.Uri? = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+                listOfNotNull(single)
+            }
+        }.ifEmpty {
+            val cd = intent.clipData
+            if (cd != null) (0 until cd.itemCount).mapNotNull { cd.getItemAt(it).uri } else emptyList()
+        }
+        val isImageShare = !hasUrl && imageUris.isNotEmpty() && (
+            intent.type?.startsWith("image/") == true ||
+            imageUris.any { contentResolver.getType(it)?.startsWith("image/") == true }
+        )
+        if (isImageShare) {
+            handleImageShare(imageUris)
+            return
+        }
+        if (intent.type?.startsWith("image/") == true && imageUris.isEmpty()) {
+            Log.w(TAG, "Image share received with no readable image URI")
+            Toast.makeText(this, "⚠️ Couldn't read that image — try sharing again", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+
+        if (sharedText.isBlank()) {
             Toast.makeText(this, "No content found to save", Toast.LENGTH_SHORT).show()
             finish()
             return
@@ -146,22 +193,17 @@ class ShareCaptureActivity : ComponentActivity() {
                 for (uri in imageUris) {
                     try {
                         val saved = repo.importScreenshotFromUri(uri)
-                        savedCount++
-                        lastText = saved.extractedText
-                        lastId = saved.id
+                        savedCount++; lastText = saved.extractedText; lastId = saved.id
                     } catch (e: Exception) {
                         Log.e(TAG, "Failed to save shared screenshot $uri", e)
                     }
                 }
             }
             if (savedCount > 0) {
-                val notificationId = (lastId % 10000).toInt() + 1000
-                showScreenshotCompletionNotification(notificationId, lastText)
-                Toast.makeText(
-                    applicationContext,
+                showScreenshotCompletionNotification((lastId % 10000).toInt() + 1000, lastText)
+                Toast.makeText(applicationContext,
                     if (savedCount == 1) "✨ Screenshot & text saved to Vault!" else "✨ $savedCount screenshots saved to Vault!",
-                    Toast.LENGTH_SHORT
-                ).show()
+                    Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(applicationContext, "⚠️ Couldn't save screenshot — please try again", Toast.LENGTH_LONG).show()
             }
