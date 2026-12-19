@@ -326,6 +326,11 @@ fun MainAppScaffold(
         }
     }
 
+    // App-open trigger for auto screenshot capture (no-op when off).
+    LaunchedEffect(Unit) {
+        com.momostack.app.feature.screenshotvault.service.AutoScreenshotCapture.refresh(context)
+    }
+
     LaunchedEffect(initialReaderItem) {
         if (initialReaderItem != null) {
             selectedItemForOfflineReader = initialReaderItem

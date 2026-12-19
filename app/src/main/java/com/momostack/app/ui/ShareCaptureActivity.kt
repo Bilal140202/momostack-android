@@ -200,7 +200,7 @@ class ShareCaptureActivity : ComponentActivity() {
                 }
             }
             if (savedCount > 0) {
-                showScreenshotCompletionNotification((lastId % 10000).toInt() + 1000, lastText)
+                com.momostack.app.feature.screenshotvault.service.ScreenshotNotifications.showCompletion(applicationContext, (lastId % 10000).toInt() + 1000, lastText)
                 Toast.makeText(applicationContext,
                     if (savedCount == 1) "✨ Screenshot & text saved to Vault!" else "✨ $savedCount screenshots saved to Vault!",
                     Toast.LENGTH_SHORT).show()
@@ -211,52 +211,4 @@ class ShareCaptureActivity : ComponentActivity() {
         }
     }
 
-    private fun showScreenshotCompletionNotification(notificationId: Int, text: String) {
-        val copyIntent = Intent(this, com.momostack.app.feature.screenshotvault.service.CopyTextReceiver::class.java).apply {
-            action = com.momostack.app.feature.screenshotvault.service.CopyTextReceiver.ACTION_COPY_TEXT
-            putExtra(com.momostack.app.feature.screenshotvault.service.CopyTextReceiver.EXTRA_TEXT, text)
-            putExtra(com.momostack.app.feature.screenshotvault.service.CopyTextReceiver.EXTRA_NOTIFICATION_ID, notificationId)
-        }
-        val copyPendingIntent = android.app.PendingIntent.getBroadcast(
-            this,
-            notificationId,
-            copyIntent,
-            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val openIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(MainActivity.EXTRA_ROUTE, "settings")
-        }
-        val openPendingIntent = android.app.PendingIntent.getActivity(
-            this,
-            notificationId + 1,
-            openIntent,
-            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val builder = androidx.core.app.NotificationCompat.Builder(this, com.momostack.app.MomoStackApp.SCREENSHOT_RESULTS_CHANNEL_ID)
-            .setSmallIcon(com.momostack.app.R.mipmap.ic_launcher)
-            .setContentTitle("✨ Transcription Completed")
-            .setContentText(if (text.isBlank()) "Screenshot saved to your Vault." else text.take(80))
-            .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text.ifBlank { "Screenshot saved to your Vault." }))
-            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(openPendingIntent)
-
-        if (text.isNotBlank()) {
-            builder.addAction(
-                android.R.drawable.ic_menu_send,
-                "Copy Text",
-                copyPendingIntent
-            )
-        }
-
-        val manager = getSystemService(android.app.NotificationManager::class.java)
-        if (manager == null || !manager.areNotificationsEnabled()) {
-            Log.w(TAG, "Notifications disabled; screenshot saved but copy-text notification not shown")
-            return
-        }
-        manager.notify(notificationId, builder.build())
-    }
 }

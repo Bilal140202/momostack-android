@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -53,6 +55,45 @@ fun ScreenshotVaultScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
     val isImporting by viewModel.isImporting.collectAsState()
     val selectedScreenshot by viewModel.selectedScreenshot.collectAsState()
+    val isAutoCaptureEnabled by viewModel.isAutoCaptureEnabled.collectAsState()
+
+    var hasPhotoPermission by remember {
+        mutableStateOf(
+            com.momostack.app.feature.screenshotvault.service.AutoScreenshotCapture
+                .hasPermission(context)
+        )
+    }
+    var showPermissionDenied by remember { mutableStateOf(false) }
+
+    // Permission can change in system Settings while we are backgrounded.
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                hasPhotoPermission =
+                    com.momostack.app.feature.screenshotvault.service.AutoScreenshotCapture
+                        .hasPermission(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val photoPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasPhotoPermission = granted
+        if (granted) {
+            viewModel.setAutoCaptureEnabled(true)
+            Toast.makeText(
+                context,
+                "Auto-capture on — new screenshots will land here with their text",
+                Toast.LENGTH_LONG
+            ).show()
+        } else {
+            showPermissionDenied = true
+        }
+    }
 
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -112,9 +153,9 @@ fun ScreenshotVaultScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // Screenshot intake. Google Play's Photo and Video Permissions policy does not allow a
-            // link-and-notes app to hold broad photo access, so a screenshot arrives the two ways
-            // that need no permission: shared into the app, or picked here with the system picker.
+            // Screenshot intake: share into the app, pick with the system picker
+            // (no permission), or opt in to auto-capture below (photo permission,
+            // requested only when the user turns it on).
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -149,6 +190,102 @@ fun ScreenshotVaultScreen(
                         Text("Choose")
                     }
                 }
+            }
+
+            // Auto-capture: opt-in. Needs photo permission to watch the
+            // Screenshots folder; only screenshots taken after enabling import.
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Auto-capture screenshots",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "New screenshots save here automatically, text extracted, copy button in the notification",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = isAutoCaptureEnabled && hasPhotoPermission,
+                            onCheckedChange = { wantOn ->
+                                if (!wantOn) {
+                                    viewModel.setAutoCaptureEnabled(false)
+                                } else if (hasPhotoPermission) {
+                                    viewModel.setAutoCaptureEnabled(true)
+                                } else {
+                                    photoPermissionLauncher.launch(
+                                        com.momostack.app.feature.screenshotvault.service
+                                            .AutoScreenshotCapture.requiredPermission()
+                                    )
+                                }
+                            }
+                        )
+                    }
+                    if (isAutoCaptureEnabled && !hasPhotoPermission) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Auto-capture is on but photo access is off, so nothing can be captured.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        TextButton(onClick = {
+                            photoPermissionLauncher.launch(
+                                com.momostack.app.feature.screenshotvault.service
+                                    .AutoScreenshotCapture.requiredPermission()
+                            )
+                        }) {
+                            Text("Grant photo access")
+                        }
+                    }
+                }
+            }
+
+            if (showPermissionDenied) {
+                AlertDialog(
+                    onDismissRequest = { showPermissionDenied = false },
+                    title = { Text("Photo access needed") },
+                    text = {
+                        Text(
+                            "Auto-capture watches your Screenshots folder, so MomoStack needs " +
+                                "full photo access. Screenshots are copied into the app and text " +
+                                "is extracted on this phone — nothing is uploaded. You can also " +
+                                "keep adding screenshots manually with Choose, no permission needed."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showPermissionDenied = false
+                            val intent = Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", context.packageName, null)
+                            )
+                            context.startActivity(intent)
+                        }) { Text("Open Settings") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showPermissionDenied = false }) {
+                            Text("Not now")
+                        }
+                    }
+                )
             }
 
             // Search Bar
@@ -202,7 +339,7 @@ fun ScreenshotVaultScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = if (searchQuery.isNotBlank()) "Try searching for different words" else "Turn on Auto-Capture or tap the import button to extract text from your photos.",
+                            text = if (searchQuery.isNotBlank()) "Try searching for different words" else "Turn on Auto-capture above, share a screenshot to MomoStack, or tap Choose.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
