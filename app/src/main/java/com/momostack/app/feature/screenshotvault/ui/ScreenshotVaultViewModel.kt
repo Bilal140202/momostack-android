@@ -39,6 +39,12 @@ class ScreenshotVaultViewModel(application: Application) : AndroidViewModel(appl
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    fun setAutoCaptureEnabled(enabled: Boolean) {
+        isAutoCaptureEnabled.value = enabled
+        com.momostack.app.feature.screenshotvault.service.AutoScreenshotCapture
+            .setEnabled(getApplication(), enabled)
+    }
+
     fun onSearchQueryChange(query: String) {
         searchQuery.value = query
     }
