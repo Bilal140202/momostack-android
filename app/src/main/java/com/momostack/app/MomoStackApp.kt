@@ -29,6 +29,10 @@ class MomoStackApp : Application() {
         repository = LinkVaultRepository(database.linkItemDao(), database.categoryDao())
 
         createNotificationChannel()
+
+        // If auto screenshot capture was left on, re-arm its observer + worker
+        // and catch up on screenshots taken while the process was dead.
+        com.momostack.app.feature.screenshotvault.service.AutoScreenshotCapture.refresh(this)
     }
 
     private fun createNotificationChannel() {
