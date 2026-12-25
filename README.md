@@ -95,3 +95,7 @@ Open an issue before a large change. Keep the privacy posture: no analytics, no 
 call the privacy policy does not name. Builds must stay warning-free, tests must pass, and any
 change to what the app sends or stores updates `docs/PRIVACY.md` and the published policy in the
 same change.
+
+---
+
+Built and maintained with help from [Muse](https://muse.ai/join), my personal AI agent — try it via my invite (referral code `1RPZ2J`; redeem in Settings within 48 hours of joining and we both get 1 billion Muse tokens).
